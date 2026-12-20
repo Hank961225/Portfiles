@@ -1,0 +1,2074 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FillerCoach TW — 期末專題簡報</title>
+<style>
+  :root {
+    --bg-outer: #05070A;
+    --bg-canvas: #0B0F15;
+    --bg-surface: #111720;
+    --bg-surface-2: #161E29;
+
+    --line: rgba(148, 163, 184, 0.15);
+    --line-strong: rgba(148, 163, 184, 0.26);
+    --line-subtle: rgba(148, 163, 184, 0.08);
+
+    --ink: #EEF3F8;
+    --ink-2: #C2CEDC;
+    --ink-muted: #7F90A6;
+    --ink-faint: #4C5A6E;
+
+    --teal: #2DD4BF;
+    --teal-dim: rgba(45, 212, 191, 0.11);
+    --teal-line: rgba(45, 212, 191, 0.36);
+
+    --amber: #F59E0B;
+    --amber-dim: rgba(245, 158, 11, 0.11);
+    --amber-line: rgba(245, 158, 11, 0.38);
+
+    --coral: #FB7185;
+    --coral-dim: rgba(251, 113, 133, 0.11);
+    --coral-line: rgba(251, 113, 133, 0.38);
+
+    --indigo: #818CF8;
+    --indigo-dim: rgba(129, 140, 248, 0.11);
+    --indigo-line: rgba(129, 140, 248, 0.38);
+
+    --slate: #64748B;
+
+    --font-sans: "Noto Sans TC", "PingFang TC", "Hiragino Sans", "Microsoft JhengHei", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --font-mono: "JetBrains Mono", "SF Mono", "Cascadia Mono", "Menlo", "Consolas", ui-monospace, monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    background: var(--bg-outer);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ===== 16:9 舞台 ===== */
+  .stage {
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+    background:
+      radial-gradient(ellipse 80% 60% at 50% 45%, rgba(45, 212, 191, 0.035), transparent 72%),
+      var(--bg-outer);
+  }
+
+  .viewport {
+    width: 1280px;
+    height: 720px;
+    position: relative;
+    transform-origin: center center;
+    flex-shrink: 0;
+  }
+
+  .slide {
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.015) 0%, transparent 18%),
+      var(--bg-canvas);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    box-shadow: 0 32px 90px rgba(0, 0, 0, 0.65);
+    padding: 40px 54px 36px;
+    display: none;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .slide.active {
+    display: flex;
+    animation: slideFade 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  @keyframes slideFade {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .slide::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image: linear-gradient(to right, rgba(148, 163, 184, 0.022) 1px, transparent 1px);
+    background-size: 160px 100%;
+    pointer-events: none;
+  }
+
+  .slide > * { position: relative; z-index: 1; }
+
+  /* ===== 頁首 ===== */
+  .ruler {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    padding-bottom: 14px;
+    margin-bottom: 22px;
+    border-bottom: 1px solid var(--line);
+    flex-shrink: 0;
+  }
+
+  .ruler-left { display: flex; flex-direction: column; gap: 6px; }
+
+  .sec-tag {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    color: var(--ink-muted);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .sec-bar { width: 20px; height: 2.5px; background: var(--teal); display: inline-block; }
+  .sec-bar.amber { background: var(--amber); }
+  .sec-bar.coral { background: var(--coral); }
+  .sec-bar.indigo { background: var(--indigo); }
+
+  .slide-title {
+    font-size: 33px;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    color: var(--ink);
+    line-height: 1.2;
+  }
+
+  .page-num {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--ink-muted);
+    letter-spacing: 0.08em;
+    padding-bottom: 4px;
+  }
+
+  /* ===== 版面容器 ===== */
+  .body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    gap: 18px;
+  }
+
+  .row { display: grid; gap: 20px; min-height: 0; }
+  .row.fill { flex: 1; }
+  .cols-2 { grid-template-columns: 1fr 1fr; }
+  .cols-3 { grid-template-columns: repeat(3, 1fr); }
+  .cols-4 { grid-template-columns: repeat(4, 1fr); }
+  .cols-54-46 { grid-template-columns: 1.18fr 1fr; }
+  .cols-44-56 { grid-template-columns: 0.86fr 1.14fr; }
+
+  .stack { display: flex; flex-direction: column; gap: 14px; min-height: 0; }
+
+  .panel {
+    background: var(--bg-surface);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 20px 24px;
+  }
+
+  .panel-head {
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    color: var(--ink-muted);
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+  .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+  /* ===== P01 封面 ===== */
+  .cover { padding: 50px 62px 44px; justify-content: space-between; }
+
+  .cover-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--ink-muted);
+    letter-spacing: 0.06em;
+  }
+
+  .status-pill { display: inline-flex; align-items: center; gap: 8px; }
+  .rec-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--coral);
+    box-shadow: 0 0 8px rgba(251, 113, 133, 0.55);
+    animation: pulse 2.4s ease-in-out infinite;
+  }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+
+  .cover-hero { margin-top: 14px; }
+  .cover-title { font-size: 74px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.05; color: var(--ink); }
+  .cover-sub { margin-top: 14px; font-size: 25px; font-weight: 400; color: var(--ink-2); letter-spacing: 0.02em; }
+
+  .wave-box {
+    position: relative;
+    height: 176px;
+    margin: 22px 0 18px;
+    background: rgba(17, 23, 32, 0.65);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .wave-ruler {
+    position: absolute; top: 0; left: 0; right: 0; height: 24px;
+    border-bottom: 1px solid var(--line-subtle);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 16px; font-family: var(--font-mono); font-size: 11px; color: var(--ink-faint);
+  }
+  #coverWave { width: 100%; height: 152px; margin-top: 24px; display: block; }
+  .wave-legend {
+    position: absolute; bottom: 10px; right: 16px;
+    display: flex; gap: 16px; font-size: 12px; color: var(--ink-2);
+    background: rgba(11, 15, 21, 0.8); padding: 4px 12px;
+    border-radius: 999px; border: 1px solid var(--line-subtle);
+  }
+  .wave-legend span { display: inline-flex; align-items: center; gap: 6px; }
+
+  .cover-bottom {
+    display: flex; align-items: flex-end; justify-content: space-between;
+    padding-top: 18px; border-top: 1px solid var(--line); gap: 32px;
+  }
+  .team-block { flex: 1; }
+  .team-label { font-size: 12px; letter-spacing: 0.08em; color: var(--ink-muted); margin-bottom: 8px; }
+  .team-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 22px; }
+  .member-slot {
+    display: flex; align-items: baseline; gap: 10px;
+    padding: 6px 0; border-bottom: 1px solid var(--line); min-width: 0;
+  }
+  .member-slot:focus-within { border-bottom-color: var(--teal); }
+  .member-id, .member-name { outline: none; background: transparent; font-size: 15px; min-width: 0; }
+  .member-id { font-family: var(--font-mono); color: var(--ink-muted); white-space: nowrap; min-width: 82px; }
+  .member-name { color: var(--ink); font-weight: 500; flex: 1; }
+  .member-id:empty::before, .member-name:empty::before { content: attr(data-placeholder); color: var(--ink-faint); pointer-events: none; }
+  .cover-meta { text-align: right; font-family: var(--font-mono); font-size: 13px; color: var(--ink-muted); line-height: 1.75; white-space: nowrap; }
+
+  /* ===== P02 目錄 ===== */
+  .toc-list { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 12px; }
+  .toc-item {
+    display: grid;
+    grid-template-columns: 70px 290px 1fr 110px;
+    align-items: center;
+    gap: 18px;
+    padding: 18px 26px;
+    background: var(--bg-surface);
+    border: 1px solid var(--line);
+    border-left: 3.5px solid var(--teal);
+    border-radius: 10px;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease, transform 0.15s ease;
+  }
+  .toc-item:hover { background: var(--bg-surface-2); border-color: var(--line-strong); transform: translateX(4px); }
+  .toc-item.c-amber { border-left-color: var(--amber); }
+  .toc-item.c-indigo { border-left-color: var(--indigo); }
+  .toc-item.c-coral { border-left-color: var(--coral); }
+  .toc-no { font-family: var(--font-mono); font-size: 26px; font-weight: 700; color: var(--ink-faint); }
+  .toc-name { font-size: 21px; font-weight: 700; color: var(--ink); }
+  .toc-desc { font-size: 16px; color: var(--ink-2); }
+  .toc-pg { text-align: right; font-family: var(--font-mono); font-size: 15px; color: var(--teal); }
+  .toc-item.c-amber .toc-pg { color: var(--amber); }
+  .toc-item.c-indigo .toc-pg { color: var(--indigo); }
+  .toc-item.c-coral .toc-pg { color: var(--coral); }
+
+  /* ===== P03 研究動機 ===== */
+  .motive-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--line);
+    border-top: 3px solid var(--coral);
+    border-radius: 12px;
+    padding: 26px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .motive-card.amber { border-top-color: var(--amber); }
+  .motive-card.slate { border-top-color: var(--slate); }
+  .motive-num { font-family: var(--font-mono); font-size: 13px; color: var(--ink-muted); letter-spacing: 0.08em; }
+  .motive-card h3 { font-size: 25px; font-weight: 700; color: var(--ink); margin-top: 8px; }
+  .motive-card p { font-size: 16.5px; line-height: 1.72; color: var(--ink-2); }
+  .motive-quote {
+    padding: 12px 16px; border-radius: 8px;
+    background: var(--bg-canvas); border: 1px solid var(--line-subtle);
+    font-size: 15px; color: var(--ink-muted); line-height: 1.55;
+  }
+  .motive-quote strong { color: var(--amber); }
+
+  .goal-strip {
+    background: linear-gradient(135deg, rgba(45, 212, 191, 0.09), var(--bg-surface) 65%);
+    border: 1px solid var(--teal-line);
+    border-radius: 12px;
+    padding: 20px 28px;
+    display: grid;
+    grid-template-columns: 160px 1fr;
+    align-items: center;
+    gap: 24px;
+    flex-shrink: 0;
+  }
+  .goal-label {
+    font-size: 15px; font-weight: 700; color: var(--teal);
+    letter-spacing: 0.06em; border-right: 1px solid var(--teal-line); padding-right: 16px;
+  }
+  .goal-points { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+  .goal-pt strong { display: block; font-size: 18px; color: var(--ink); margin-bottom: 4px; }
+  .goal-pt span { font-size: 14.5px; color: var(--ink-2); }
+
+  /* ===== P04 資料收集 ===== */
+  .info-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--line);
+    border-left: 3.5px solid var(--teal);
+    border-radius: 12px;
+    padding: 20px 24px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 8px;
+    flex: 1;
+  }
+  .info-card.amber { border-left-color: var(--amber); }
+  .info-card.indigo { border-left-color: var(--indigo); }
+  .info-card .k { font-family: var(--font-mono); font-size: 13px; color: var(--teal); font-weight: 600; }
+  .info-card.amber .k { color: var(--amber); }
+  .info-card.indigo .k { color: var(--indigo); }
+  .info-card h3 { font-size: 21px; color: var(--ink); }
+  .info-card p { font-size: 16px; color: var(--ink-2); line-height: 1.62; }
+
+  /* ===== P05 模型運作原理（初學者友善圖解） ===== */
+  .step-flow {
+    display: grid;
+    grid-template-columns: 1fr 28px 1fr 28px 1fr 28px 1fr;
+    align-items: stretch;
+    gap: 6px;
+    flex: 1;
+  }
+
+  .flow-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--line);
+    border-top: 3px solid var(--teal);
+    border-radius: 12px;
+    padding: 22px 20px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 14px;
+  }
+  .flow-card.indigo { border-top-color: var(--indigo); }
+  .flow-card.amber { border-top-color: var(--amber); }
+  .flow-card.coral { border-top-color: var(--coral); }
+
+  .flow-step-no {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--teal);
+    letter-spacing: 0.06em;
+  }
+  .flow-card.indigo .flow-step-no { color: var(--indigo); }
+  .flow-card.amber .flow-step-no { color: var(--amber); }
+  .flow-card.coral .flow-step-no { color: var(--coral); }
+
+  .flow-visual {
+    height: 112px;
+    background: var(--bg-canvas);
+    border: 1px solid var(--line-subtle);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px;
+  }
+
+  .flow-card h3 {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1.3;
+  }
+
+  .flow-card p {
+    font-size: 15px;
+    color: var(--ink-2);
+    line-height: 1.6;
+  }
+
+  .flow-arrow {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--ink-faint);
+  }
+
+  .why-strip {
+    background: linear-gradient(135deg, rgba(129, 140, 248, 0.09), var(--bg-surface) 65%);
+    border: 1px solid var(--indigo-line);
+    border-radius: 12px;
+    padding: 18px 26px;
+    display: grid;
+    grid-template-columns: 185px 1fr;
+    align-items: center;
+    gap: 24px;
+    flex-shrink: 0;
+  }
+  .why-label {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--indigo);
+    border-right: 1px solid var(--indigo-line);
+    padding-right: 16px;
+    line-height: 1.45;
+  }
+  .why-points {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+  }
+  .why-pt strong { display: block; font-size: 17px; color: var(--ink); margin-bottom: 4px; }
+  .why-pt span { font-size: 14.5px; color: var(--ink-2); line-height: 1.5; }
+
+  /* ===== P06 模型訓練 ===== */
+  .train-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--line);
+    border-top: 3px solid var(--teal);
+    border-radius: 12px;
+    padding: 28px 30px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .train-card.amber { border-top-color: var(--amber); }
+  .train-card.indigo { border-top-color: var(--indigo); }
+  .train-card.coral { border-top-color: var(--coral); }
+  .train-card .no { font-family: var(--font-mono); font-size: 13.5px; color: var(--teal); font-weight: 600; }
+  .train-card.amber .no { color: var(--amber); }
+  .train-card.indigo .no { color: var(--indigo); }
+  .train-card.coral .no { color: var(--coral); }
+  .train-card h4 { font-size: 25px; font-weight: 700; color: var(--ink); margin-top: 6px; }
+  .train-card p { font-size: 17px; color: var(--ink-2); line-height: 1.72; }
+  .train-card .num-note {
+    font-size: 14.5px;
+    color: var(--ink-muted);
+    padding-top: 12px;
+    border-top: 1px solid var(--line-subtle);
+  }
+
+  /* ===== P07 & P08 KPI 與表格 ===== */
+  .kpi-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    background: var(--bg-surface);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 16px 0;
+    flex-shrink: 0;
+  }
+  .kpi-row.cols-3 { grid-template-columns: repeat(3, 1fr); }
+  .kpi-item {
+    padding: 0 24px;
+    border-right: 1px solid var(--line);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .kpi-item:last-child { border-right: none; }
+  .kpi-item .label { font-size: 13.5px; color: var(--ink-muted); }
+  .kpi-item .num { font-family: var(--font-mono); font-size: 36px; font-weight: 700; line-height: 1.12; color: var(--ink); }
+  .kpi-item .num.teal { color: var(--teal); }
+  .kpi-item .num.amber { color: var(--amber); }
+  .kpi-item .sub { font-size: 13.5px; color: var(--ink-2); }
+
+  .studio-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--bg-surface);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    overflow: hidden;
+    font-size: 15.5px;
+  }
+  .studio-table th {
+    text-align: left;
+    padding: 14px 14px;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--ink-muted);
+    border-bottom: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.025);
+  }
+  .studio-table td {
+    padding: 16px 14px;
+    border-bottom: 1px solid var(--line-subtle);
+    color: var(--ink-2);
+  }
+  .studio-table tr:last-child td { border-bottom: none; }
+  .studio-table tr.hl td { background: var(--teal-dim); color: var(--ink); font-weight: 700; }
+
+  /* 混淆矩陣熱力格 */
+  .cm-grid {
+    display: grid;
+    grid-template-columns: 78px repeat(4, 1fr);
+    gap: 8px;
+    align-items: center;
+    flex: 1;
+  }
+  .cm-hd {
+    text-align: center;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink-muted);
+  }
+  .cm-row-hd {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--ink-2);
+    text-align: right;
+    padding-right: 6px;
+  }
+  .cm-cell {
+    height: 58px;
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-mono);
+    font-size: 20px;
+    font-weight: 700;
+    border: 1px solid var(--line-subtle);
+    background: var(--bg-canvas);
+    color: var(--ink-faint);
+  }
+  .cm-cell.diag {
+    background: rgba(45, 212, 191, 0.16);
+    border-color: var(--teal-line);
+    color: var(--teal);
+  }
+  .cm-cell.err {
+    background: rgba(251, 113, 133, 0.14);
+    border-color: var(--coral-line);
+    color: var(--coral);
+  }
+
+  /* ===== P09 限制與未來方向 ===== */
+  .outlook-group {
+    background: var(--bg-surface);
+    border: 1px solid var(--line);
+    border-left: 4px solid var(--coral);
+    border-radius: 12px;
+    padding: 26px 28px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .outlook-group.future { border-left-color: var(--teal); }
+  .outlook-item {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--line-subtle);
+  }
+  .outlook-item:last-child { border-bottom: none; padding-bottom: 0; }
+  .outlook-item strong { font-size: 19px; color: var(--ink); }
+  .outlook-item span { font-size: 15.5px; color: var(--ink-2); line-height: 1.58; }
+
+  /* ===== P10 圖片槽與通用樣式 ===== */
+  .img-slot {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    background: var(--bg-surface);
+    border: 1.5px dashed var(--line-strong);
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    cursor: pointer;
+    transition: border-color 0.16s ease, background 0.16s ease, transform 0.18s ease, box-shadow 0.18s ease;
+  }
+  .img-slot:hover, .img-slot.drag-over { border-color: var(--teal); background: rgba(45, 212, 191, 0.05); }
+  .img-slot.has-img { border-style: solid; border-color: var(--line); background: #070A0F; padding: 10px; }
+  .img-slot img { width: 100%; height: 100%; object-fit: contain; display: none; border-radius: 6px; }
+  .img-slot.has-img img { display: block; }
+  .img-slot.has-img .slot-empty { display: none; }
+
+  .slot-empty {
+    display: flex; flex-direction: column; align-items: center; gap: 10px;
+    color: var(--ink-muted); text-align: center; padding: 24px; pointer-events: none;
+  }
+  .slot-empty svg { width: 34px; height: 34px; stroke: var(--ink-faint); }
+  .img-slot:hover .slot-empty svg { stroke: var(--teal); }
+  .slot-empty .t { font-size: 17px; color: var(--ink); font-weight: 600; }
+  .slot-empty .s { font-size: 13.5px; color: var(--ink-muted); }
+
+  .slot-tools { position: absolute; top: 12px; right: 12px; display: none; gap: 6px; z-index: 4; }
+  .img-slot.has-img:hover .slot-tools { display: flex; }
+  .slot-btn {
+    background: rgba(11, 15, 21, 0.9); color: var(--ink);
+    border: 1px solid var(--line-strong); border-radius: 6px;
+    padding: 5px 12px; font-size: 12.5px; cursor: pointer;
+  }
+  .slot-btn:hover { border-color: var(--teal); color: var(--teal); }
+
+  /* ===== P10 網站功能介紹 ===== */
+  .feat-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--line);
+    border-top: 3px solid var(--teal);
+    border-radius: 12px;
+    padding: 20px 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .feat-card.amber { border-top-color: var(--amber); }
+  .feat-card.coral { border-top-color: var(--coral); }
+  .feat-card strong { font-size: 21px; color: var(--ink); }
+  .feat-card span { font-size: 15.5px; color: var(--ink-2); line-height: 1.58; }
+
+  .switch-card {
+    background: var(--bg-canvas);
+    border: 1px solid var(--line);
+    border-left: 3.5px solid var(--teal);
+    border-radius: 10px;
+    padding: 20px 24px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 8px;
+  }
+  .switch-card.amber { border-left-color: var(--amber); }
+  .switch-card.indigo { border-left-color: var(--indigo); }
+  .switch-card.coral { border-left-color: var(--coral); }
+  .switch-card strong { font-size: 20px; color: var(--ink); }
+  .switch-card p { font-size: 16px; color: var(--ink-2); line-height: 1.6; }
+
+  /* ===== P11 成果展示 2（單張置中 QR Code，點擊直接前往網站） ===== */
+  .qr-only-body {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 0;
+  }
+  .qr-link {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+    border-radius: 18px;
+    outline: none;
+  }
+  .qr-slot {
+    width: 460px;
+    height: 460px;
+    max-width: 100%;
+    max-height: 100%;
+    aspect-ratio: 1 / 1;
+    flex: none;
+    border-radius: 18px;
+  }
+  .qr-slot.has-img {
+    background: #FFFFFF;
+    border: 2px solid var(--teal-line);
+    padding: 22px;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.52);
+  }
+  body.present-mode .qr-slot.has-img.has-url { cursor: pointer; }
+  body.present-mode .qr-link:hover .qr-slot.has-img.has-url,
+  body.present-mode .qr-link:focus-visible .qr-slot.has-img.has-url {
+    border-color: var(--teal);
+    transform: translateY(-2px) scale(1.015);
+    box-shadow: 0 0 0 4px rgba(45, 212, 191, 0.28), 0 28px 72px rgba(0, 0, 0, 0.58);
+  }
+
+  /* ===== P12 謝謝大家（全新流動諧波聲波視覺） ===== */
+  .thanks-slide {
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    gap: 24px;
+  }
+  .thanks-pill {
+    font-family: var(--font-mono);
+    font-size: 14px;
+    letter-spacing: 0.14em;
+    color: var(--teal);
+    padding: 8px 20px;
+    border-radius: 999px;
+    border: 1px solid var(--teal-line);
+    background: var(--teal-dim);
+  }
+  .thanks-title {
+    font-size: 82px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    color: var(--ink);
+    line-height: 1.1;
+  }
+  .thanks-sub {
+    font-size: 24px;
+    color: var(--ink-2);
+    letter-spacing: 0.06em;
+  }
+  .thanks-wave-box {
+    position: relative;
+    width: 100%;
+    max-width: 1156px;
+    height: 172px;
+    margin: 14px 0 0;
+    background:
+      radial-gradient(ellipse 65% 80% at 50% 50%, rgba(45, 212, 191, 0.08), transparent 70%),
+      radial-gradient(ellipse 40% 60% at 25% 55%, rgba(129, 140, 248, 0.07), transparent 70%),
+      radial-gradient(ellipse 40% 60% at 75% 45%, rgba(245, 158, 11, 0.05), transparent 70%),
+      rgba(15, 21, 30, 0.72);
+    border: 1px solid rgba(148, 163, 184, 0.16);
+    border-radius: 16px;
+    overflow: hidden;
+    flex-shrink: 0;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  }
+  #thanksWave {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  /* ===== 簡報模式 ===== */
+  body.present-mode .slot-tools { display: none !important; }
+  body.present-mode .img-slot:not(.has-img) { border-style: solid; border-color: var(--line-subtle); }
+  body.present-mode .member-id:empty::before, body.present-mode .member-name:empty::before { content: ""; }
+
+  /* ===== 底部控制列 ===== */
+  .dock {
+    position: fixed; bottom: 13px; left: 50%; transform: translateX(-50%);
+    display: flex; align-items: center; gap: 5px; padding: 5px 10px;
+    background: rgba(11, 15, 21, 0.9); backdrop-filter: blur(12px);
+    border: 1px solid var(--line-strong); border-radius: 999px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+    opacity: 0.3; transition: opacity 0.2s ease; z-index: 200;
+  }
+  .dock:hover { opacity: 1; }
+  .dock-btn {
+    width: 29px; height: 29px; border-radius: 50%; border: none;
+    background: transparent; color: var(--ink-2);
+    display: flex; align-items: center; justify-content: center; cursor: pointer;
+  }
+  .dock-btn:hover { background: rgba(255, 255, 255, 0.08); color: var(--ink); }
+  .dock-btn.active { background: var(--teal-dim); color: var(--teal); }
+  .dock-btn:disabled { opacity: 0.28; cursor: not-allowed; }
+  .dock-btn svg { width: 15px; height: 15px; stroke: currentColor; }
+  .dock-sep { width: 1px; height: 15px; background: var(--line); margin: 0 4px; }
+  .dock-dots { display: flex; align-items: center; gap: 5px; padding: 0 4px; }
+  .dock-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--ink-faint); cursor: pointer; transition: all 0.18s ease; }
+  .dock-dot.active { width: 18px; border-radius: 999px; background: var(--teal); }
+  .dock-counter { font-family: var(--font-mono); font-size: 12px; color: var(--ink-muted); padding: 0 5px; min-width: 52px; text-align: center; }
+  .dock-pill {
+    height: 26px; padding: 0 12px; border-radius: 999px;
+    border: 1px solid var(--teal-line); background: var(--teal-dim);
+    color: var(--teal); font-size: 12px; font-weight: 600; cursor: pointer; margin-left: 2px;
+  }
+  .dock-pill:hover { background: rgba(45, 212, 191, 0.22); }
+
+  /* ===== 講稿面板 ===== */
+  .notes {
+    position: fixed; right: 22px; bottom: 62px; width: 410px; max-height: 260px;
+    background: rgba(11, 15, 21, 0.96); backdrop-filter: blur(14px);
+    border: 1px solid var(--line-strong); border-radius: 10px; padding: 16px 18px;
+    display: none; flex-direction: column; gap: 8px; z-index: 210; overflow-y: auto;
+  }
+  .notes.open { display: flex; }
+  .notes-top { display: flex; justify-content: space-between; align-items: center; font-size: 12.5px; font-weight: 700; color: var(--teal); }
+  .notes-body { font-size: 14px; line-height: 1.75; color: var(--ink-2); white-space: pre-line; }
+
+  /* ===== 列印 / 存 PDF ===== */
+  @page { size: 1280px 720px; margin: 0; }
+  @media print {
+    * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+    html, body { width: 1280px; height: auto; overflow: visible; background: var(--bg-canvas); }
+    .dock, .notes, .slot-tools { display: none !important; }
+    .stage, .viewport { width: auto; height: auto; display: block; transform: none !important; background: none; }
+    .slide {
+      position: relative; display: flex !important; width: 1280px; height: 720px;
+      border-radius: 0; border: none; box-shadow: none; page-break-after: always; break-after: page;
+    }
+    .member-id:empty::before, .member-name:empty::before { content: ""; }
+  }
+</style>
+</head>
+<body class="present-mode">
+
+<input type="file" id="fileInput" accept="image/*" style="display:none">
+
+<main class="stage">
+  <div class="viewport" id="viewport" style="transform: scale(1.06944);">
+
+    <!-- ==================== 01 封面 ==================== -->
+    <section class="slide cover active" data-note="大家好，今天我們要介紹期末專題 FillerCoach TW——一套開網頁就能用的台灣華語口說贅字偵測與剪輯系統。">
+      <div class="cover-top">
+        <span class="status-pill"><span class="rec-dot"></span>ACOUSTIC STUDIO</span>
+      </div>
+
+      <div class="cover-hero">
+        <h1 class="cover-title">FillerCoach TW</h1>
+        <p class="cover-sub">AI贅字即時偵測與剪輯系統</p>
+      </div>
+
+      <div class="wave-box">
+        <div class="wave-ruler">
+          <span>00:00.0</span><span>00:01.0</span><span>00:02.0</span><span>00:03.0</span><span>00:04.0</span><span>00:05.0</span><span>00:06.0</span>
+        </div>
+        <canvas id="coverWave" width="1156" height="152"></canvas>
+      </div>
+
+      <div class="cover-bottom">
+        <div class="team-block">
+          <div class="team-label">組員學號與姓名</div>
+          <div class="team-grid">
+            <div class="member-slot"><span class="member-id" contenteditable="false" data-placeholder="學號" data-ed="1">115AB0016</span><span class="member-name" contenteditable="false" data-placeholder="組員姓名 1" data-ed="1">徐浩翔</span></div>
+            <div class="member-slot"><span class="member-id" contenteditable="false" data-placeholder="學號" data-ed="1">115AB0029</span><span class="member-name" contenteditable="false" data-placeholder="組員姓名 2" data-ed="1">陳郁家</span></div>
+            <div class="member-slot"><span class="member-id" contenteditable="false" data-placeholder="學號" data-ed="1">115AB0006</span><span class="member-name" contenteditable="false" data-placeholder="組員姓名 4" data-ed="1">林佾廷</span></div>
+            <div class="member-slot"><span class="member-id" contenteditable="false" data-placeholder="學號" data-ed="1">115AB0010</span><span class="member-name" contenteditable="false" data-placeholder="組員姓名 5" data-ed="1">許育榮</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 02 目錄 ==================== -->
+    <section class="slide" data-note="報告分為六個部分：研究動機、資料收集、模型運作與訓練、跑分結果、目前限制與未來方向，最後是網站功能介紹與 QR Code 現場操作。">
+      <div class="ruler">
+        <div class="ruler-left">
+          <span class="sec-tag"><span class="sec-bar"></span>目錄</span>
+          <h2 class="slide-title">報告架構</h2>
+        </div>
+        <span class="page-num">02 / 12</span>
+      </div>
+
+      <div class="body">
+        <div class="toc-list">
+          <div class="toc-item" onclick="go(2)">
+            <span class="toc-no">01</span>
+            <span class="toc-name">研究動機</span>
+            <span class="toc-desc">想解決的痛點與設計目標</span>
+            <span class="toc-pg">P.03</span>
+          </div>
+          <div class="toc-item c-amber" onclick="go(3)">
+            <span class="toc-no">02</span>
+            <span class="toc-name">研究方法 · 資料收集</span>
+            <span class="toc-desc">1,618 筆聲音資料總數分布、來源與整理規範</span>
+            <span class="toc-pg">P.04</span>
+          </div>
+          <div class="toc-item c-indigo" onclick="go(4)">
+            <span class="toc-no">03</span>
+            <span class="toc-name">研究方法 · 模型與訓練</span>
+            <span class="toc-desc">AI 如何看懂聲音與四種訓練強化方式</span>
+            <span class="toc-pg">P.05 – 06</span>
+          </div>
+          <div class="toc-item" onclick="go(6)">
+            <span class="toc-no">04</span>
+            <span class="toc-name">跑分結果</span>
+            <span class="toc-desc">純真人驗證集表現與真實音檔測試合計</span>
+            <span class="toc-pg">P.07 – 08</span>
+          </div>
+          <div class="toc-item c-coral" onclick="go(8)">
+            <span class="toc-no">05</span>
+            <span class="toc-name">目前的困境與限制</span>
+            <span class="toc-desc">實測遇到的限制缺點與接下來能改善的地方</span>
+            <span class="toc-pg">P.09</span>
+          </div>
+          <div class="toc-item" onclick="go(9)">
+            <span class="toc-no">06</span>
+            <span class="toc-name">成果展示與網站功能</span>
+            <span class="toc-desc">網站操作功能介紹與現場實機操作 QR Code</span>
+            <span class="toc-pg">P.10 – 11</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 03 研究動機 ==================== -->
+    <section class="slide" data-note="錄簡報、教學影片或 Podcast 時常不自覺冒出「嗯、啊、那個、就是」，人工重聽剪輯非常耗時，一般轉文字工具又會省略語氣詞。因此我們的設計目標是開網頁就能用、檔案不上傳、抓到直接剪。">
+      <div class="ruler">
+        <div class="ruler-left">
+          <span class="sec-tag"><span class="sec-bar coral"></span>01 · 研究動機</span>
+          <h2 class="slide-title">為什麼要做這個系統？</h2>
+        </div>
+        <span class="page-num">03 / 12</span>
+      </div>
+
+      <div class="body">
+        <div class="row cols-3 fill">
+          <div class="motive-card">
+            <div>
+              <span class="motive-num">痛點 01</span>
+              <h3>講話常不自覺卡詞</h3>
+            </div>
+            <p>錄簡報、教學影片或 Podcast 時邊想邊講，很容易穿插大量語助詞與口頭禪，讓表達不夠俐落。</p>
+            <div class="motive-quote">常見例子：<strong>「嗯…」「痾…」「啊…」</strong><br>以及<strong>「那個」「就是」「然後」</strong></div>
+          </div>
+
+          <div class="motive-card amber">
+            <div>
+              <span class="motive-num">痛點 02</span>
+              <h3>人工找點剪輯費時</h3>
+            </div>
+            <p>整段影音得從頭到尾重聽，逐一拉時間軸找出每聲「嗯」再手動切開，整理起來非常費工。</p>
+            <div class="motive-quote">最花時間的不是剪掉，<br>而是<strong>「找出每一秒藏在哪裡」</strong>。</div>
+          </div>
+
+          <div class="motive-card slate">
+            <div>
+              <span class="motive-num">痛點 03</span>
+              <h3>一般剪輯軟體漏抓</h3>
+            </div>
+            <p>一般字幕工具為了通順，常直接省略「嗯、啊」，反而找不到剪點。</p>
+            <div class="motive-quote">想靠轉文字找贅字，<br>常是<strong>最想剪的聲音根本沒寫出來</strong>。</div>
+          </div>
+        </div>
+
+        <div class="goal-strip">
+          <div class="goal-label">我的設計目標</div>
+          <div class="goal-points">
+            <div class="goal-pt">
+              <strong>開網頁就能用</strong>
+              <span>免安裝軟體，支援 MP4、MP3、WAV</span>
+            </div>
+            <div class="goal-pt">
+              <strong>檔案不上傳</strong>
+              <span>AI 模型直接在自己電腦瀏覽器運算</span>
+            </div>
+            <div class="goal-pt">
+              <strong>抓到就直接剪</strong>
+              <span>標出波形位置，可試聽、微調、消音或匯出</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 04 研究方法 · 資料收集 ==================== -->
+    <section class="slide" data-note="接著進入研究方法第一部分：資料收集。我們共收集了 1,618 個 1 秒鐘的聲音檔，分成四大類：正常講話 1,125 筆最多、安靜雜音 200 筆、單字贅字 194 筆、詞組口頭禪 99 筆。所有音檔都統一成單聲道 1 秒格式，驗證集 309 筆全數採用純真人錄音。">
+      <div class="ruler">
+        <div class="ruler-left">
+          <span class="sec-tag"><span class="sec-bar amber"></span>02 · 研究方法 · 資料收集</span>
+          <h2 class="slide-title">共 1,618 筆音檔的來源與分布</h2>
+        </div>
+        <span class="page-num">04 / 12</span>
+      </div>
+
+      <div class="body">
+        <div class="row cols-54-46 fill">
+          <div class="panel" style="display:flex; flex-direction:column; justify-content:space-between;">
+            <div class="panel-head" style="margin-bottom:4px;">
+              <span class="dot" style="background:var(--amber)"></span>訓練資料集各類別檔案總數
+            </div>
+
+            <svg viewBox="0 0 560 360" width="100%" height="360" xmlns="http://www.w3.org/2000/svg">
+              <text x="4" y="42" font-size="17" font-weight="700" fill="#EEF3F8">正常講話</text>
+              <text x="4" y="64" font-size="12.5" fill="#7F90A6">流暢的日常對話</text>
+              <rect x="150" y="28" width="320" height="36" rx="8" fill="rgba(148,163,184,0.08)"></rect>
+              <rect x="150" y="28" width="320" height="36" rx="8" fill="#2DD4BF"></rect>
+              <text x="484" y="53" font-family="JetBrains Mono, monospace" font-size="22" font-weight="700" fill="#2DD4BF">1,125</text>
+              <text x="484" y="72" font-family="JetBrains Mono, monospace" font-size="12.5" fill="#7F90A6">69.5%</text>
+
+              <text x="4" y="132" font-size="17" font-weight="700" fill="#EEF3F8">安靜與雜音</text>
+              <text x="4" y="154" font-size="12.5" fill="#7F90A6">停頓與環境底噪</text>
+              <rect x="150" y="118" width="320" height="36" rx="8" fill="rgba(148,163,184,0.08)"></rect>
+              <rect x="150" y="118" width="57" height="36" rx="8" fill="#64748B"></rect>
+              <text x="484" y="143" font-family="JetBrains Mono, monospace" font-size="22" font-weight="700" fill="#EEF3F8">200</text>
+              <text x="484" y="162" font-family="JetBrains Mono, monospace" font-size="12.5" fill="#7F90A6">12.4%</text>
+
+              <text x="4" y="222" font-size="17" font-weight="700" fill="#EEF3F8">單字贅字</text>
+              <text x="4" y="244" font-size="12.5" fill="#7F90A6">嗯、痾、啊拉長音</text>
+              <rect x="150" y="208" width="320" height="36" rx="8" fill="rgba(148,163,184,0.08)"></rect>
+              <rect x="150" y="208" width="55" height="36" rx="8" fill="#F59E0B"></rect>
+              <text x="484" y="233" font-family="JetBrains Mono, monospace" font-size="22" font-weight="700" fill="#F59E0B">194</text>
+              <text x="484" y="252" font-family="JetBrains Mono, monospace" font-size="12.5" fill="#7F90A6">12.0%</text>
+
+              <text x="4" y="312" font-size="17" font-weight="700" fill="#EEF3F8">詞組口頭禪</text>
+              <text x="4" y="334" font-size="12.5" fill="#7F90A6">那個、就是、然後</text>
+              <rect x="150" y="298" width="320" height="36" rx="8" fill="rgba(148,163,184,0.08)"></rect>
+              <rect x="150" y="298" width="28" height="36" rx="8" fill="#FB7185"></rect>
+              <text x="484" y="323" font-family="JetBrains Mono, monospace" font-size="22" font-weight="700" fill="#FB7185">99</text>
+              <text x="484" y="342" font-family="JetBrains Mono, monospace" font-size="12.5" fill="#7F90A6">6.1%</text>
+            </svg>
+
+            <div style="padding-top:12px; border-top:1px solid var(--line-subtle); display:flex; justify-content:space-between; font-size:14px; color:var(--ink-2);">
+              <span>總計：<strong class="mono" style="color:var(--ink);">1,618 個 1 秒音檔</strong></span>
+              <span>驗證切分：<strong style="color:var(--teal);">純真人 309 筆 · 約 20%</strong></span>
+            </div>
+          </div>
+
+          <div class="stack">
+            <div class="info-card">
+              <span class="k">01 · 資料怎麼來</span>
+              <h3>公開語料 ＋ 真人自錄 ＋ 困難範例</h3>
+              <p>結合台灣華語公開語料與組員自錄音檔，並刻意加入 200 句流暢的「其實、然後、就是」，減少模型誤判。</p>
+            </div>
+
+            <div class="info-card amber">
+              <span class="k">02 · 統一音檔規格</span>
+              <h3>單聲道 ／ 裁切 1 秒長度</h3>
+              <p>所有音檔統一轉換為相同採樣規格並固定成 1 秒長度，讓訓練資料與網頁實際收音保持一致。</p>
+            </div>
+
+            <div class="info-card indigo">
+              <span class="k">03 · 驗證資料篩選</span>
+              <h3>100% 純真人錄音</h3>
+              <p>詞組類的語音合成音檔只用來擴充訓練量；最後評分用的 309 筆驗證資料全數為真人錄音。</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 05 研究方法 · 模型運作原理 ==================== -->
+    <section class="slide" data-note="接著用最簡單的方式說明 AI 怎麼聽懂贅字。我們把整個流程分成四步：先把錄音切成 1 秒一小段，接著把聲音的高低強弱畫成一張彩色的聲音圖片，再交給輕量化的影像辨識模型去比對圖案特徵，最後判斷這 1 秒是不是贅字。選擇這種把聲音轉圖片再辨識的輕量架構，主要是體積小、速度快，打開瀏覽器就能即時執行。">
+      <div class="ruler">
+        <div class="ruler-left">
+          <span class="sec-tag"><span class="sec-bar indigo"></span>03 · 研究方法 · 模型運作原理</span>
+          <h2 class="slide-title">AI 是怎麼聽懂贅字的？</h2>
+        </div>
+        <span class="page-num">05 / 12</span>
+      </div>
+
+      <div class="body">
+        <div class="step-flow">
+          <div class="flow-card">
+            <span class="flow-step-no">STEP 01</span>
+            <div class="flow-visual">
+              <svg viewBox="0 0 180 86" width="100%" height="86" xmlns="http://www.w3.org/2000/svg">
+                <line x1="10" y1="43" x2="170" y2="43" stroke="rgba(148,163,184,0.22)" stroke-width="1"></line>
+                <rect x="20" y="34" width="6" height="18" rx="3" fill="#64748B"></rect>
+                <rect x="32" y="25" width="6" height="36" rx="3" fill="#64748B"></rect>
+                <rect x="44" y="31" width="6" height="24" rx="3" fill="#64748B"></rect>
+                <rect x="58" y="10" width="64" height="66" rx="8" fill="rgba(45,212,191,0.12)" stroke="#2DD4BF" stroke-width="1.5" stroke-dasharray="4 3"></rect>
+                <rect x="66" y="20" width="6" height="46" rx="3" fill="#2DD4BF"></rect>
+                <rect x="78" y="16" width="6" height="54" rx="3" fill="#2DD4BF"></rect>
+                <rect x="90" y="24" width="6" height="38" rx="3" fill="#2DD4BF"></rect>
+                <rect x="102" y="18" width="6" height="50" rx="3" fill="#2DD4BF"></rect>
+                <rect x="114" y="28" width="6" height="30" rx="3" fill="#2DD4BF"></rect>
+                <rect x="132" y="30" width="6" height="26" rx="3" fill="#64748B"></rect>
+                <rect x="144" y="24" width="6" height="38" rx="3" fill="#64748B"></rect>
+                <rect x="156" y="35" width="6" height="16" rx="3" fill="#64748B"></rect>
+                <text x="90" y="83" text-anchor="middle" font-size="10.5" fill="#2DD4BF" font-weight="600">每次切 1 秒</text>
+              </svg>
+            </div>
+            <div>
+              <h3>把錄音切成 1 秒小段</h3>
+              <p style="margin-top:8px;">將整段影片或音檔切分成許多 1 秒鐘的小片段，讓 AI 一次專心聽一小段。</p>
+            </div>
+          </div>
+
+          <div class="flow-arrow">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="12" x2="20" y2="12"></line><polyline points="14 6 20 12 14 18"></polyline></svg>
+          </div>
+
+          <div class="flow-card indigo">
+            <span class="flow-step-no">STEP 02</span>
+            <div class="flow-visual">
+              <svg viewBox="0 0 180 86" width="100%" height="86" xmlns="http://www.w3.org/2000/svg">
+                <rect x="26" y="12" width="128" height="62" rx="7" fill="#111720" stroke="rgba(129,140,248,0.45)" stroke-width="1.2"></rect>
+                <rect x="34" y="54" width="22" height="12" rx="2" fill="#2DD4BF" opacity="0.85"></rect>
+                <rect x="60" y="48" width="22" height="18" rx="2" fill="#F59E0B" opacity="0.9"></rect>
+                <rect x="86" y="44" width="22" height="22" rx="2" fill="#F59E0B" opacity="0.85"></rect>
+                <rect x="112" y="52" width="22" height="14" rx="2" fill="#2DD4BF" opacity="0.7"></rect>
+                <rect x="34" y="38" width="22" height="12" rx="2" fill="#818CF8" opacity="0.5"></rect>
+                <rect x="60" y="32" width="22" height="12" rx="2" fill="#FB7185" opacity="0.8"></rect>
+                <rect x="86" y="28" width="22" height="12" rx="2" fill="#FB7185" opacity="0.75"></rect>
+                <rect x="112" y="36" width="22" height="12" rx="2" fill="#818CF8" opacity="0.45"></rect>
+                <rect x="60" y="18" width="48" height="8" rx="2" fill="#818CF8" opacity="0.3"></rect>
+              </svg>
+            </div>
+            <div>
+              <h3>把聲音畫成「聲音圖片」</h3>
+              <p style="margin-top:8px;">將聽不見形狀的聲音高低與音量大小，轉成一張彩色頻譜圖，讓 AI 用「看」的來讀聲音。</p>
+            </div>
+          </div>
+
+          <div class="flow-arrow">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="12" x2="20" y2="12"></line><polyline points="14 6 20 12 14 18"></polyline></svg>
+          </div>
+
+          <div class="flow-card amber">
+            <span class="flow-step-no">STEP 03</span>
+            <div class="flow-visual">
+              <svg viewBox="0 0 180 86" width="100%" height="86" xmlns="http://www.w3.org/2000/svg">
+                <rect x="28" y="14" width="64" height="58" rx="6" fill="#161E29" stroke="rgba(148,163,184,0.28)"></rect>
+                <line x1="49" y1="14" x2="49" y2="72" stroke="rgba(148,163,184,0.16)"></line>
+                <line x1="71" y1="14" x2="71" y2="72" stroke="rgba(148,163,184,0.16)"></line>
+                <line x1="28" y1="33" x2="92" y2="33" stroke="rgba(148,163,184,0.16)"></line>
+                <line x1="28" y1="53" x2="92" y2="53" stroke="rgba(148,163,184,0.16)"></line>
+                <rect x="50" y="34" width="20" height="18" fill="rgba(245,158,11,0.35)" stroke="#F59E0B" stroke-width="1.5"></rect>
+                <circle cx="122" cy="38" r="18" fill="rgba(245,158,11,0.12)" stroke="#F59E0B" stroke-width="2.2"></circle>
+                <line x1="135" y1="51" x2="149" y2="65" stroke="#F59E0B" stroke-width="3.2" stroke-linecap="round"></line>
+                <circle cx="122" cy="38" r="5" fill="#F59E0B"></circle>
+              </svg>
+            </div>
+            <div>
+              <h3>AI 看圖找出聲音特徵</h3>
+              <p style="margin-top:8px;">用輕量影像辨識網路掃描這張圖，分辨拉長音的「嗯、啊」與正常說話紋路的差異。</p>
+            </div>
+          </div>
+
+          <div class="flow-arrow">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="12" x2="20" y2="12"></line><polyline points="14 6 20 12 14 18"></polyline></svg>
+          </div>
+
+          <div class="flow-card coral">
+            <span class="flow-step-no">STEP 04</span>
+            <div class="flow-visual">
+              <svg viewBox="0 0 180 86" width="100%" height="86" xmlns="http://www.w3.org/2000/svg">
+                <text x="16" y="25" font-size="11" fill="#C2CEDC">正常話</text>
+                <rect x="64" y="15" width="96" height="12" rx="6" fill="rgba(148,163,184,0.12)"></rect>
+                <rect x="64" y="15" width="22" height="12" rx="6" fill="#2DD4BF"></rect>
+
+                <text x="16" y="48" font-size="11" fill="#F59E0B" font-weight="700">單字贅字</text>
+                <rect x="64" y="38" width="96" height="12" rx="6" fill="rgba(148,163,184,0.12)"></rect>
+                <rect x="64" y="38" width="84" height="12" rx="6" fill="#F59E0B"></rect>
+
+                <text x="16" y="71" font-size="11" fill="#C2CEDC">口頭禪</text>
+                <rect x="64" y="61" width="96" height="12" rx="6" fill="rgba(148,163,184,0.12)"></rect>
+                <rect x="64" y="61" width="14" height="12" rx="6" fill="#FB7185"></rect>
+              </svg>
+            </div>
+            <div>
+              <h3>判斷是不是贅字</h3>
+              <p style="margin-top:8px;">算出這 1 秒偏向正常講話、單字贅字或口頭禪的機率，超過標準就會在波形上標記起來。</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="why-strip">
+          <div class="why-label">為什麼選用這個<br>輕量模型架構？</div>
+          <div class="why-points">
+            <div class="why-pt">
+              <strong>輕巧快速，電腦直接跑</strong>
+              <span>不需要雲端大型主機，一般筆電打開網頁就能即時分析整段錄音，保護檔案隱私。</span>
+            </div>
+            <div class="why-pt">
+              <strong>直接聽聲音，不怕轉字漏抓</strong>
+              <span>不依賴語音轉文字，能直接辨認「嗯、啊」這類字幕常省略的語氣拉長音。</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 06 研究方法 · 模型訓練 ==================== -->
+    <section class="slide" data-note="為了讓模型在資料量不大的情況下也能學得穩，我們做了四種訓練強化：在贅字前後拼接正常講話模擬真實連講、小幅加速或放慢語速避免死背、隨機混入背景雜音提升抗干擾，以及調整抽樣比例讓模型不會偏心多數類別。">
+      <div class="ruler">
+        <div class="ruler-left">
+          <span class="sec-tag"><span class="sec-bar indigo"></span>03 · 研究方法 · 模型訓練</span>
+          <h2 class="slide-title">四種訓練強化方式</h2>
+        </div>
+        <span class="page-num">06 / 12</span>
+      </div>
+
+      <div class="body">
+        <div class="row cols-2 fill" style="gap:20px;">
+          <div class="train-card">
+            <div>
+              <span class="no">方法 01 · 模擬真實連講</span>
+              <h4>贅字前後拼接正常語音</h4>
+            </div>
+            <p>真實口說的「嗯、啊」常夾在句子中間。訓練時在贅字頭尾隨機接上正常話片段，讓模型熟悉連續講話的節奏。</p>
+            <span class="num-note">讓模型不只是聽單獨一聲「嗯」，而是能在句子裡抓出來</span>
+          </div>
+
+          <div class="train-card amber">
+            <div>
+              <span class="no">方法 02 · 不死背語速</span>
+              <h4>隨機小幅加速與放慢</h4>
+            </div>
+            <p>每個人說話快慢不同，透過微調播放速度，強迫模型記住聲音本身的音色特徵，而不是死背單字長度。</p>
+            <span class="num-note">適應講話偏快或偏慢的不同說話習慣</span>
+          </div>
+
+          <div class="train-card indigo">
+            <div>
+              <span class="no">方法 03 · 提升抗干擾</span>
+              <h4>混入背景音與局部遮罩</h4>
+            </div>
+            <p>訓練時隨機疊加冷氣、環境底噪，並刻意遮住聲音圖片的一小塊，讓模型在麥克風收音不完美時也能穩定辨識。</p>
+            <span class="num-note">降低環境雜音造成誤判的機率</span>
+          </div>
+
+          <div class="train-card coral">
+            <div>
+              <span class="no">方法 04 · 防止偏向多數類</span>
+              <h4>平衡抽樣與加重少數類比重</h4>
+            </div>
+            <p>正常講話的資料集佔了將近七成，平衡每輪練習的出現比例並加重少數類答錯的扣分，避免模型偷懶全猜正常。</p>
+            <span class="num-note">讓少見的單字贅字與口頭禪也能被充分練習</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 07 跑分結果 · 驗證集 ==================== -->
+    <section class="slide" data-note="接著看第一組跑分結果：這是事前保留、沒給模型練過的 309 筆純真人驗證資料。整體準確率達到 97.1%，四類平均 Macro-F1 是 0.943；看右邊的混淆矩陣可以確認模型在切好的 1 秒聲音上分辨得很穩，225 筆正常話沒有任何一筆誤判成口頭禪。">
+      <div class="ruler">
+        <div class="ruler-left">
+          <span class="sec-tag"><span class="sec-bar"></span>04 · 跑分結果 · 驗證集</span>
+          <h2 class="slide-title">309 筆純真人驗證集表現</h2>
+        </div>
+        <span class="page-num">07 / 12</span>
+      </div>
+
+      <div class="body">
+        <div class="kpi-row">
+          <div class="kpi-item">
+            <span class="label">四類整體準確率</span>
+            <span class="num teal">97.1%</span>
+            <span class="sub">300 / 309 筆正確</span>
+          </div>
+          <div class="kpi-item">
+            <span class="label">四類平均 Macro-F1</span>
+            <span class="num">0.943</span>
+            <span class="sub">各類別均衡表現</span>
+          </div>
+          <div class="kpi-item">
+            <span class="label">二元贅字抓全率</span>
+            <span class="num amber">95.5%</span>
+            <span class="sub">精準度 89.4% · F1 0.923</span>
+          </div>
+          <div class="kpi-item">
+            <span class="label">詞組口頭禪精準度</span>
+            <span class="num teal">100%</span>
+            <span class="sub">正常話 0 筆誤判為詞組</span>
+          </div>
+        </div>
+
+        <div class="row cols-54-46 fill">
+          <div class="panel" style="display:flex; flex-direction:column; justify-content:space-between;">
+            <div class="panel-head" style="margin-bottom:0;"><span class="dot" style="background:var(--teal)"></span>各類別 Precision / Recall / F1 圖表</div>
+            <svg viewBox="0 0 540 250" width="100%" height="248" xmlns="http://www.w3.org/2000/svg">
+              <line x1="46" y1="210" x2="520" y2="210" stroke="rgba(148,163,184,0.25)"></line>
+              <line x1="46" y1="165" x2="520" y2="165" stroke="rgba(148,163,184,0.10)" stroke-dasharray="3 3"></line>
+              <line x1="46" y1="120" x2="520" y2="120" stroke="rgba(148,163,184,0.10)" stroke-dasharray="3 3"></line>
+              <line x1="46" y1="75" x2="520" y2="75" stroke="rgba(148,163,184,0.10)" stroke-dasharray="3 3"></line>
+              <line x1="46" y1="30" x2="520" y2="30" stroke="rgba(148,163,184,0.10)" stroke-dasharray="3 3"></line>
+              <text x="38" y="214" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="11" fill="#7F90A6">0.00</text>
+              <text x="38" y="169" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="11" fill="#7F90A6">0.25</text>
+              <text x="38" y="124" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="11" fill="#7F90A6">0.50</text>
+              <text x="38" y="79" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="11" fill="#7F90A6">0.75</text>
+              <text x="38" y="34" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="11" fill="#7F90A6">1.00</text>
+
+              <rect x="68" y="39" width="22" height="171" rx="4" fill="#2DD4BF"></rect>
+              <text x="79" y="33" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" fill="#2DD4BF">.95</text>
+              <rect x="94" y="30" width="22" height="180" rx="4" fill="#F59E0B"></rect>
+              <text x="105" y="24" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" fill="#F59E0B">1.0</text>
+              <rect x="120" y="34" width="22" height="176" rx="4" fill="#818CF8"></rect>
+              <text x="131" y="28" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" fill="#A5B4FC">.98</text>
+              <text x="105" y="234" text-anchor="middle" font-size="13" font-weight="600" fill="#EEF3F8">安靜雜音</text>
+
+              <rect x="186" y="32" width="22" height="178" rx="4" fill="#2DD4BF"></rect>
+              <text x="197" y="26" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" fill="#2DD4BF">.99</text>
+              <rect x="212" y="36" width="22" height="174" rx="4" fill="#F59E0B"></rect>
+              <text x="223" y="30" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" fill="#F59E0B">.97</text>
+              <rect x="238" y="34" width="22" height="176" rx="4" fill="#818CF8"></rect>
+              <text x="249" y="28" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" fill="#A5B4FC">.98</text>
+              <text x="223" y="234" text-anchor="middle" font-size="13" font-weight="600" fill="#EEF3F8">正常講話</text>
+
+              <rect x="304" y="51" width="22" height="159" rx="4" fill="#2DD4BF"></rect>
+              <text x="315" y="45" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" fill="#2DD4BF">.88</text>
+              <rect x="330" y="35" width="22" height="175" rx="4" fill="#F59E0B"></rect>
+              <text x="341" y="29" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" fill="#F59E0B">.97</text>
+              <rect x="356" y="43" width="22" height="167" rx="4" fill="#818CF8"></rect>
+              <text x="367" y="37" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" fill="#A5B4FC">.93</text>
+              <text x="341" y="234" text-anchor="middle" font-size="13" font-weight="600" fill="#F59E0B">單字贅字</text>
+
+              <rect x="422" y="30" width="22" height="180" rx="4" fill="#2DD4BF"></rect>
+              <text x="433" y="24" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" fill="#2DD4BF">1.0</text>
+              <rect x="448" y="66" width="22" height="144" rx="4" fill="#F59E0B"></rect>
+              <text x="459" y="60" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" fill="#F59E0B">.80</text>
+              <rect x="474" y="50" width="22" height="160" rx="4" fill="#818CF8"></rect>
+              <text x="485" y="44" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" fill="#A5B4FC">.89</text>
+              <text x="459" y="234" text-anchor="middle" font-size="13" font-weight="600" fill="#FB7185">詞組口頭禪</text>
+            </svg>
+            <div style="display:flex; justify-content:center; gap:22px; font-size:13px; color:var(--ink-2);">
+              <span><i class="dot" style="background:var(--teal); margin-right:6px;"></i>Precision 精準度</span>
+              <span><i class="dot" style="background:var(--amber); margin-right:6px;"></i>Recall 抓全率</span>
+              <span><i class="dot" style="background:var(--indigo); margin-right:6px;"></i>F1 綜合分數</span>
+            </div>
+          </div>
+
+          <div class="panel" style="display:flex; flex-direction:column; justify-content:space-between;">
+            <div class="panel-head" style="margin-bottom:8px;"><span class="dot" style="background:var(--indigo)"></span>混淆矩陣 · 列為真實，欄為預測</div>
+            <div class="cm-grid">
+              <div></div>
+              <div class="cm-hd">預：靜音</div>
+              <div class="cm-hd">預：正常</div>
+              <div class="cm-hd">預：單字</div>
+              <div class="cm-hd">預：詞組</div>
+
+              <div class="cm-row-hd">真：靜音</div>
+              <div class="cm-cell diag">40</div>
+              <div class="cm-cell">0</div>
+              <div class="cm-cell">0</div>
+              <div class="cm-cell">0</div>
+
+              <div class="cm-row-hd">真：正常</div>
+              <div class="cm-cell err">2</div>
+              <div class="cm-cell diag">218</div>
+              <div class="cm-cell err">5</div>
+              <div class="cm-cell">0</div>
+
+              <div class="cm-row-hd">真：單字</div>
+              <div class="cm-cell">0</div>
+              <div class="cm-cell err">1</div>
+              <div class="cm-cell diag">38</div>
+              <div class="cm-cell">0</div>
+
+              <div class="cm-row-hd">真：詞組</div>
+              <div class="cm-cell">0</div>
+              <div class="cm-cell err">1</div>
+              <div class="cm-cell">0</div>
+              <div class="cm-cell diag">4</div>
+            </div>
+            <div style="font-size:13px; color:var(--ink-muted); text-align:right; margin-top:8px;">
+              309 筆樣本中 300 筆答對，僅 9 筆誤判
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 08 跑分結果 · 真實音檔實測 ==================== -->
+    <section class="slide" data-note="接著是用三段完全沒進過訓練的真實長音檔進行實測。三段合計真實共有 8 次贅字，系統預測出 6 次，其中抓對 3 次、誤報 3 次，整體精準度 0.500、抓全率 0.375、綜合分數 F1 為 0.429；其中完全流暢沒有贅字的 test3.mp4 維持 0 誤報，沒有亂剪正常內容。">
+      <div class="ruler">
+        <div class="ruler-left">
+          <span class="sec-tag"><span class="sec-bar coral"></span>04 · 跑分結果 · 真實音檔實測</span>
+          <h2 class="slide-title">三段陌生真實音檔測試結果</h2>
+        </div>
+        <span class="page-num">08 / 12</span>
+      </div>
+
+      <div class="body">
+        <div class="kpi-row cols-3">
+          <div class="kpi-item">
+            <span class="label">合計綜合分數 F1</span>
+            <span class="num teal">0.429</span>
+            <span class="sub">精準度 0.500 · 抓全率 0.375</span>
+          </div>
+          <div class="kpi-item">
+            <span class="label">三段音檔合計表現</span>
+            <span class="num amber">抓對 3 次</span>
+            <span class="sub">真實 8 次 · 預測 6 次 · 誤報 3 次</span>
+          </div>
+          <div class="kpi-item">
+            <span class="label">流暢音檔 test3.mp4</span>
+            <span class="num teal">0 誤報</span>
+            <span class="sub">正常流暢的錄音完全沒有誤判</span>
+          </div>
+        </div>
+
+        <div class="row cols-44-56 fill">
+          <div class="panel" style="display:flex; flex-direction:column; justify-content:space-between;">
+            <div class="panel-head" style="margin-bottom:0;"><span class="dot" style="background:var(--coral)"></span>三段音檔合計評分</div>
+            <svg viewBox="0 0 420 265" width="100%" height="260" xmlns="http://www.w3.org/2000/svg">
+              <line x1="48" y1="220" x2="395" y2="220" stroke="rgba(148,163,184,0.28)"></line>
+              <line x1="48" y1="158" x2="395" y2="158" stroke="rgba(148,163,184,0.10)" stroke-dasharray="3 3"></line>
+              <line x1="48" y1="96" x2="395" y2="96" stroke="rgba(148,163,184,0.10)" stroke-dasharray="3 3"></line>
+              <line x1="48" y1="34" x2="395" y2="34" stroke="rgba(148,163,184,0.10)" stroke-dasharray="3 3"></line>
+              <text x="40" y="224" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="11.5" fill="#7F90A6">0.00</text>
+              <text x="40" y="162" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="11.5" fill="#7F90A6">0.20</text>
+              <text x="40" y="100" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="11.5" fill="#7F90A6">0.40</text>
+              <text x="40" y="38" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="11.5" fill="#7F90A6">0.60</text>
+
+              <rect x="86" y="65" width="56" height="155" rx="7" fill="#2DD4BF"></rect>
+              <text x="114" y="55" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="15" font-weight="700" fill="#2DD4BF">0.500</text>
+              <text x="114" y="246" text-anchor="middle" font-size="14" font-weight="600" fill="#EEF3F8">精準度 P</text>
+
+              <rect x="194" y="104" width="56" height="116" rx="7" fill="#F59E0B"></rect>
+              <text x="222" y="94" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="15" font-weight="700" fill="#F59E0B">0.375</text>
+              <text x="222" y="246" text-anchor="middle" font-size="14" font-weight="600" fill="#EEF3F8">抓全率 R</text>
+
+              <rect x="302" y="87" width="56" height="133" rx="7" fill="#818CF8"></rect>
+              <text x="330" y="77" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="15" font-weight="700" fill="#A5B4FC">0.429</text>
+              <text x="330" y="246" text-anchor="middle" font-size="14" font-weight="600" fill="#EEF3F8">綜合分數 F1</text>
+            </svg>
+          </div>
+
+          <div class="panel" style="display:flex; flex-direction:column; justify-content:center;">
+            <div class="panel-head"><span class="dot" style="background:var(--teal)"></span>各測試音檔與合計結果</div>
+            <table class="studio-table">
+              <thead>
+                <tr>
+                  <th>測試音檔</th>
+                  <th>真實</th>
+                  <th>預測</th>
+                  <th>抓對 / 誤報 / 漏抓</th>
+                  <th>P</th>
+                  <th>R</th>
+                  <th>F1</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>test1.m4a</strong></td>
+                  <td class="mono">5</td><td class="mono">3</td><td class="mono">2 / 1 / 3</td><td class="mono">0.667</td><td class="mono">0.400</td><td class="mono">—</td>
+                </tr>
+                <tr>
+                  <td><strong>test2.mp4</strong></td>
+                  <td class="mono">3</td><td class="mono">3</td><td class="mono">1 / 2 / 2</td><td class="mono">0.333</td><td class="mono">0.333</td><td class="mono">—</td>
+                </tr>
+                <tr>
+                  <td><strong>test3.mp4</strong></td>
+                  <td class="mono">0</td><td class="mono">0</td><td class="mono">0 / 0 / 0</td><td class="mono">1.000</td><td class="mono">—</td><td class="mono">—</td>
+                </tr>
+                <tr class="hl">
+                  <td><strong>合計</strong></td>
+                  <td class="mono">8</td><td class="mono">6</td><td class="mono">3 / 3 / 5</td><td class="mono">0.500</td><td class="mono">0.375</td><td class="mono">0.429</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 09 目前限制與未來方向 ==================== -->
+    <section class="slide" data-note="整理目前遇到的限制與缺點：第一是換陌生講者、麥克風距離與環境回音會讓分數下降；第二是只聽 1 秒聲音難以分辨「就是、然後」是不是正常語意；第三是詞組口頭禪真人樣本偏少。未來可以透過擴充多元講者語料、結合語音辨識文字輔助、以及加入個人化微調來持續改善。">
+      <div class="ruler">
+        <div class="ruler-left">
+          <span class="sec-tag"><span class="sec-bar coral"></span>05 · 限制與未來方向</span>
+          <h2 class="slide-title">目前遇到的限制與未來改善</h2>
+        </div>
+        <span class="page-num">09 / 12</span>
+      </div>
+
+      <div class="body">
+        <div class="row cols-2 fill">
+          <div class="outlook-group">
+            <div class="panel-head" style="color:var(--coral); margin-bottom:0;"><span class="dot" style="background:var(--coral)"></span>目前的限制與缺點</div>
+            <div class="outlook-item">
+              <strong>錄音環境落差</strong>
+              <span>訓練以近距離錄音為主，換成陌生音色、遠距收音或空間殘響時，準確度明顯下降。</span>
+            </div>
+            <div class="outlook-item">
+              <strong>個人習慣不同難判語意</strong>
+              <span>「其實、然後、就是」有時是正常連接詞，但因為中間的時間差，會讓模型無法理解上下文語意。</span>
+            </div>
+            <div class="outlook-item">
+              <strong>跑分分數較低與實際觀察落差</strong>
+              <span>跑分使用的資料贅字時間戳點是人工去抓，與模型判斷的會有主觀上的不同，我們認為的贅字，模型可能認為不是。</span>
+            </div>
+            <div class="outlook-item">
+              <strong>長影片耗用較高記憶體</strong>
+              <span>瀏覽器端整段解碼長影片較吃資源，且影片匯出時間大約等於原片長度。</span>
+            </div>
+          </div>
+
+          <div class="outlook-group future">
+            <div class="panel-head" style="color:var(--teal); margin-bottom:0;"><span class="dot" style="background:var(--teal)"></span>未來的改善方向</div>
+            <div class="outlook-item">
+              <strong>擴充多樣講者與場域語料</strong>
+              <span>收集更多不同性別、年齡、麥克風距離，並加入教室回音與雜音情境訓練。</span>
+            </div>
+            <div class="outlook-item">
+              <strong>聲音＋文字雙軌輔助判斷</strong>
+              <span>單字「嗯、啊」維持輕量模型偵測；口頭禪詞組搭配語意與重複頻率共同確認。</span>
+            </div>
+            <div class="outlook-item">
+              <strong>補齊更多元的口頭禪資料</strong>
+              <span>收集更多不同的口頭禪與增加模型判別的彈性</span>
+            </div>
+            <div class="outlook-item">
+              <strong>支援分段處理與個人化微調</strong>
+              <span>長影片改為分段解碼降低記憶體壓力，並允許使用者錄 30 秒客製專屬音色。</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 10 成果展示 1：網站功能介紹 ==================== -->
+    <section class="slide" data-note="這頁介紹網站實際提供給使用者的功能。匯入影音後，系統會自動在波形上標記贅字位置，使用者可以逐段試聽微調並一鍵消音或剪除匯出；下方四個小開關則能依照錄音環境與個人習慣，彈性調整偵測嚴格度、過濾短雜音、忽略背景音與柔化剪輯銜接點。">
+      <div class="ruler">
+        <div class="ruler-left">
+          <span class="sec-tag"><span class="sec-bar"></span>06 · 成果展示 · 網站功能</span>
+          <h2 class="slide-title">網站主要功能與調整開關</h2>
+        </div>
+        <span class="page-num">10 / 12</span>
+      </div>
+
+      <div class="body">
+        <div class="row cols-3">
+          <div class="feat-card">
+            <strong>自動標記波形</strong>
+            <span>分析完音檔後，直接在波形時間軸上用不同顏色標出單字贅字與口頭禪的位置。</span>
+          </div>
+          <div class="feat-card amber">
+            <strong>逐段試聽與微調</strong>
+            <span>點選任一標記區段就能直接播放確認，也能自由取消誤判或微調起訖範圍。</span>
+          </div>
+          <div class="feat-card coral">
+            <strong>一鍵消音或剪除匯出</strong>
+            <span>可選擇把贅字消音或直接剪掉片段，處理完成後直接下載乾淨的新影音檔。</span>
+          </div>
+        </div>
+
+        <div class="panel" style="flex:1; display:flex; flex-direction:column;">
+          <div class="panel-head"><span class="dot" style="background:var(--teal)"></span>網站提供的四個調整小開關</div>
+          <div class="row cols-2 fill" style="gap:16px;">
+            <div class="switch-card">
+              <strong>偵測嚴格度</strong>
+              <p>控制系統抓贅字的寬鬆程度；調鬆比較不容易漏抓，調嚴則只保留模型最有把握的片段。</p>
+            </div>
+            <div class="switch-card amber">
+              <strong>過濾短雜音</strong>
+              <p>設定聲音必須持續出現一下才算贅字，能有效擋掉短促的換氣聲、氣音或笑聲。</p>
+            </div>
+            <div class="switch-card indigo">
+              <strong>忽略小聲背景音</strong>
+              <p>錄音環境比較吵雜時可以調高，讓系統自動略過冷氣聲、風扇聲等環境底噪。</p>
+            </div>
+            <div class="switch-card coral">
+              <strong>淡出淡入與前後緩衝</strong>
+              <p>消音或剪除時讓銜接點變得柔順不爆音，同時多留一點前後空間避免切到正常字尾。</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 11 成果展示 2：單張 QR Code（點擊直接前往網站） ==================== -->
+    <section class="slide" data-note="大家可以掃描畫面上的 QR Code，或由我直接點擊 QR Code 前往 FillerCoach TW 網站實際操作。">
+      <div class="ruler">
+        <div class="ruler-left">
+          <span class="sec-tag"><span class="sec-bar"></span>06 · 成果展示 · 實機操作</span>
+          <h2 class="slide-title">網站實際操作</h2>
+        </div>
+        <span class="page-num">11 / 12</span>
+      </div>
+
+      <div class="qr-only-body">
+        <a id="demoQrLink" class="qr-link" href="https://hank961225.github.io/Portfiles/" target="_blank" rel="noopener noreferrer" aria-label="前往 FillerCoach TW 網站">
+          <div class="img-slot qr-slot has-img has-url" id="demo-qr" data-url="https://hank961225.github.io/Portfiles/" onclick="handleQrClick(event, this)">
+            <div class="slot-tools">
+              <button class="slot-btn" type="button" onclick="event.preventDefault(); event.stopPropagation(); pickImage(this.closest('.img-slot'))">更換圖片</button>
+              <button class="slot-btn" type="button" onclick="event.preventDefault(); event.stopPropagation(); editQrUrl()">設定網址</button>
+              <button class="slot-btn" type="button" onclick="event.preventDefault(); event.stopPropagation(); clearImage(this.closest('.img-slot'))">清除</button>
+            </div>
+            <img alt="FillerCoach TW 網站 QR Code" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAJQAAACUCAYAAAB1PADUAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAlUSURBVHhe7ZLBqhxJDAT9/z+9ey0C0UGSKj8bV0CcMqXWDPXrv8djkfegHqu8B/VY5T2oxyrvQT1WeQ/qscp7UI9V3oN6rPIe1GOV96Aeq7wH9VjlPajHKu9BPVZ5D+qxyntQj1Xeg3qsUj+oX79+/VbJ1DkllqdwXyuZOjdtqTdMR92UTJ1TYnkK97WSqXPTlnrDdNRNydQ5JZancF8rmTo3bak3TEfdlEydU2J5Cve1kqlz05Z6w/ZBxPZbTtJ+Srrf+pa3bO+vN2wfRGy/5STtp6T7rW95y/b+esP2QcT2W07Sfkq63/qWt2zvrzdsH0Rsv+Uk7aek+61vecv2/nqDHcTcJJYT9qkxzZy2TDtPSZqbxPKUeoMdxNwklhP2qTHNnLZMO09JmpvE8pR6gx3E3CSWE/apMc2ctkw7T0mam8TylHqDHcTcJJYT9qkxzZy2TDtPSZqbxPKUeoMdxNwk2zklU+fU2O6nuUksT6k32EHMTbKdUzJ1To3tfpqbxPKUeoMdxNwk2zklU+fU2O6nuUksT6k32EHMTbKdUzJ1To3tfpqbxPKUeoMdxNwklpPf3W81rM/cJJan1BvsIOYmsZz87n6rYX3mJrE8pd5gBzE3ieXkd/dbDeszN4nlKfUGO4i5SSwnv7vfalifuUksT6k3bB9E2v2cp7eZvvklsbxle3+9Yfsg0u7nPL3N9M0vieUt2/vrDdsHkXY/5+ltpm9+SSxv2d5fb9g+iLT7OU9vM33zS2J5y/b+egMPui351/LbttQbpqNuSv61/LYt9YbpqJuSfy2/bUu9YTrqpuRfy2/b0m/4Ybb/kBbeQ4nlfxvvQS3Deyix/G/jPahleA8llv9tvAe1DO+hxPK/jfoX2B/CnJKp86UxzZymTDsSU9J56zOnLfUGO4g5JVPnS2OaOU2ZdiSmpPPWZ05b6g12EHNKps6XxjRzmjLtSExJ563PnLbUG+wg5pRMnS+NaeY0ZdqRmJLOW585bek3gOnIRGOa+ZJMnS8N6zM3SZsb7TzpNwAemGpMM1+SqfOlYX3mJmlzo50n/QbAA1ONaeZLMnW+NKzP3CRtbrTzpN8AeGCqMc18SabOl4b1mZukzY12nvQbLtP+YM6n/jR2T5rTbX7+HxPaP4DzqT+N3ZPmdJuf/8eE9g/gfOpPY/ekOd3m5/8xof0DOJ/609g9aU63+e3/2PSjviRT59SwPnOzZdr5JbHcaOdJvyGEP8AkU+fUsD5zs2Xa+SWx3GjnSb8hhD/AJFPn1LA+c7Nl2vklsdxo50m/IYQ/wCRT59SwPnOzZdr5JbHcaOdJvwHwQNOYZk6J5S22nzk10j7hPL3N+hemH/GlMc2cEstbbD9zaqR9wnl6m/UvTD/iS2OaOSWWt9h+5tRI+4Tz9DbrX5h+xJfGNHNKLG+x/cypkfYJ5+lt6i9sH2z7mKca00yiYX3mNGXa8WVLvWH9INnHPNWYZhIN6zOnKdOOL1vqDesHyT7mqcY0k2hYnzlNmXZ82VJvWD9I9jFPNaaZRMP6zGnKtOPLlnrDdFSi0fZpis0zTyVT55SkudlSb5iOSjTaPk2xeeapZOqckjQ3W+oN01GJRtunKTbPPJVMnVOS5mZLvWE6KtFo+zTF5pmnkqlzStLcbOk3CHaw5eSn+8wpmTqbprTzxv5GYD/AcvLTfeaUTJ1NU9p5Y38jsB9gOfnpPnNKps6mKe28sb8R2A+wnPx0nzklU2fTlHbeWN/Ig1OJ5cT6lqfYPuamMc18SSxvWd/Ig1OJ5cT6lqfYPuamMc18SSxvWd/Ig1OJ5cT6lqfYPuamMc18SSxvWd/Ig1OJ5cT6lqfYPuamMc18SSxv2d8I+ANMY5o5JWlOSZsbNp/m5jb7G8H0I740pplTkuaUtLlh82lubrO/EUw/4ktjmjklaU5Jmxs2n+bmNvsbwfQjvjSmmVOS5pS0uWHzaW5us75xOvqUtDlh30xJ563PnJKpc0os32b9C/wBlLQ5Yd9MSeetz5ySqXNKLN9m/Qv8AZS0OWHfTEnnrc+ckqlzSizfZv0L/AGUtDlh30xJ563PnJKpc0os36b+Ag+mxjRzatzuE5tnTg3rW07Sfkv9BR5MjWnm1LjdJzbPnBrWt5yk/Zb6CzyYGtPMqXG7T2yeOTWsbzlJ+y31F3gwNaaZU+N2n9g8c2pY33KS9lvqL9jBzCmZOqekzUnaJ5z/07xN/QU7mDklU+eUtDlJ+4Tzf5q3qb9gBzOnZOqckjYnaZ9w/k/zNvUX7GDmlEydU9LmJO0Tzv9p3ub+Fy4z/Wk3JVOnMWXa0djyHlQomTqNKdOOxpb3oELJ1GlMmXY0trwHFUqmTmPKtKOxpd4wHXVTMnW+NLb7zE2S5pRY3lJv5IG3JVPnS2O7z9wkaU6J5S31Rh54WzJ1vjS2+8xNkuaUWN5Sb+SBtyVT50tju8/cJGlOieUt9cbrB8r+2zlp+2bKtOOUWN5Sb7x+oOy/nZO2b6ZMO06J5S31xusHyv7bOWn7Zsq045RY3lJvvH6g7L+dk7Zvpkw7TonlLfVGO5C5SSwn233LCfuUTJ1GYvk29RfsYOYmsZxs9y0n7FMydRqJ5dvUX7CDmZvEcrLdt5ywT8nUaSSWb1N/wQ5mbhLLyXbfcsI+JVOnkVi+Tf0FO5i5SdL8p73N9M0vjbRv1BvsIOYmSfOf9jbTN7800r5Rb7CDmJskzX/a20zf/NJI+0a9wQ5ibpI0/2lvM33zSyPtG/UGO4i5SdLcJFPn1JhmEkmbE+tbnlJvsIOYmyTNTTJ1To1pJpG0ObG+5Sn1BjuIuUnS3CRT59SYZhJJmxPrW55Sb7CDmJskzU0ydU6NaSaRtDmxvuUp9Ybtg0i6n33a0u7jvGlMM6fE8pZ64/UDw/3s05Z2H+dNY5o5JZa31BuvHxjuZ5+2tPs4bxrTzCmxvKXeeP3AcD/7tKXdx3nTmGZOieUt9UYeeFsydU7J1EkkU+dLkuamkfZT6o088LZk6pySqZNIps6XJM1NI+2n1Bt54G3J1DklUyeRTJ0vSZqbRtpPqTfywNuSqXNKpk4imTpfkjQ3jbSfsr/x8U/zHtRjlfegHqu8B/VY5T2oxyrvQT1WeQ/qscp7UI9V3oN6rPIe1GOV96Aeq7wH9VjlPajHKu9BPVZ5D+qxyntQj0X+++9/5tSKro81A+MAAAAASUVORK5CYII=">
+            <div class="slot-empty">
+              <svg viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+                <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+                <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+                <path d="M14 14h3v3h-3z"></path>
+                <path d="M20 14v.01"></path>
+                <path d="M17 20h4v-3"></path>
+                <path d="M14 20h.01"></path>
+              </svg>
+              <span class="t">請放網站 QR Code 圖片</span>
+              <span class="s">點擊選圖，或直接把 QR Code 圖片拖曳到這裡</span>
+            </div>
+          </div>
+        </a>
+      </div>
+    </section>
+
+    <!-- ==================== 12 謝謝大家 ==================== -->
+    <section class="slide thanks-slide" data-note="以上是我們的專題報告，謝謝大家的聆聽，歡迎老師與同學提問！">
+      <span class="thanks-pill">FILLERCOACH TW · END OF PRESENTATION</span>
+      <h2 class="thanks-title">謝謝大家</h2>
+      <p class="thanks-sub">感謝聆聽 · 歡迎提問與指教</p>
+      <div class="thanks-wave-box">
+        <canvas id="thanksWave" width="2312" height="344"></canvas>
+      </div>
+    </section>
+
+  </div>
+</main>
+
+<!-- ===== 底部控制列 ===== -->
+<nav class="dock" id="dock">
+  <button class="dock-btn" id="prevBtn" onclick="step(-1)" title="上一頁">
+    <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+  </button>
+  <div class="dock-dots" id="dots"></div>
+  <span class="dock-counter" id="counter">01 / 12</span>
+  <button class="dock-btn" id="nextBtn" onclick="step(1)" title="下一頁">
+    <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+  </button>
+
+  <span class="dock-sep"></span>
+
+  <button class="dock-btn" id="editBtn" onclick="togglePresent()" title="切換編輯 / 簡報模式">
+    <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
+  </button>
+  <button class="dock-btn" id="notesBtn" onclick="toggleNotes()" title="講稿">
+    <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="8" y1="13" x2="16" y2="13"></line><line x1="8" y1="17" x2="13" y2="17"></line></svg>
+  </button>
+  <button class="dock-btn" onclick="toggleFull()" title="全螢幕">
+    <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg>
+  </button>
+  <button class="dock-btn" onclick="window.print()" title="列印 / 存 PDF">
+    <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
+  </button>
+  <button class="dock-pill" onclick="saveHtml()" title="把輸入的文字與圖片一起存成獨立 HTML">儲存 HTML</button>
+</nav>
+
+<aside class="notes" id="notes">
+  <div class="notes-top">
+    <span>口頭講稿</span>
+    <button class="dock-btn" style="width:22px;height:22px;" onclick="toggleNotes()">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+    </button>
+  </div>
+  <div class="notes-body" id="notesBody"></div>
+</aside>
+
+<script>
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const dotsEl = document.getElementById('dots');
+  const counterEl = document.getElementById('counter');
+  const prevBtn = document.getElementById('prevBtn');
+  const nextBtn = document.getElementById('nextBtn');
+  const editBtn = document.getElementById('editBtn');
+  const notesBtn = document.getElementById('notesBtn');
+  const notesEl = document.getElementById('notes');
+  const notesBody = document.getElementById('notesBody');
+  const fileInput = document.getElementById('fileInput');
+  const viewport = document.getElementById('viewport');
+
+  let idx = 0;
+  let activeSlot = null;
+
+  dotsEl.innerHTML = '';
+  slides.forEach((_, i) => {
+    const d = document.createElement('div');
+    d.className = 'dock-dot' + (i === 0 ? ' active' : '');
+    d.onclick = () => go(i);
+    dotsEl.appendChild(d);
+  });
+
+  function renderSlide() {
+    slides.forEach((s, i) => s.classList.toggle('active', i === idx));
+    Array.from(dotsEl.children).forEach((d, i) => d.classList.toggle('active', i === idx));
+    counterEl.textContent = `${String(idx + 1).padStart(2, '0')} / ${String(slides.length).padStart(2, '0')}`;
+    prevBtn.disabled = idx === 0;
+    nextBtn.disabled = idx === slides.length - 1;
+    notesBody.textContent = slides[idx].dataset.note || '';
+  }
+
+  function go(i) { idx = Math.max(0, Math.min(slides.length - 1, i)); renderSlide(); }
+  function step(d) { go(idx + d); }
+
+  function fit() {
+    const scale = Math.min((window.innerWidth - 28) / 1280, (window.innerHeight - 28) / 720, 1.25);
+    viewport.style.transform = `scale(${Math.max(scale, 0.3)})`;
+  }
+  window.addEventListener('resize', fit);
+  fit();
+  renderSlide();
+
+  document.addEventListener('keydown', (e) => {
+    const el = document.activeElement;
+    if (el && (el.isContentEditable || el.tagName === 'INPUT' || el.tagName === 'TEXTAREA')) {
+      if (e.key === 'Escape') el.blur();
+      return;
+    }
+    if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); step(1); }
+    else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); step(-1); }
+    else if (e.key.toLowerCase() === 'f') toggleFull();
+    else if (e.key.toLowerCase() === 'n') toggleNotes();
+  });
+
+  document.querySelectorAll('[contenteditable="true"]').forEach((el) => {
+    el.addEventListener('paste', (e) => {
+      e.preventDefault();
+      const text = (e.clipboardData || window.clipboardData).getData('text/plain');
+      document.execCommand('insertText', false, text);
+    });
+  });
+
+  function togglePresent() {
+    const on = document.body.classList.toggle('present-mode');
+    editBtn.classList.toggle('active', !on);
+    document.querySelectorAll('[contenteditable]').forEach((el) => {
+      if (on) {
+        if (el.getAttribute('contenteditable') === 'true') { el.dataset.ed = '1'; el.setAttribute('contenteditable', 'false'); }
+      } else if (el.dataset.ed === '1') {
+        el.setAttribute('contenteditable', 'true');
+      }
+    });
+  }
+
+  function toggleNotes() {
+    const open = notesEl.classList.toggle('open');
+    notesBtn.classList.toggle('active', open);
+  }
+
+  function toggleFull() {
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+    else document.exitFullscreen().catch(() => {});
+  }
+
+  function applyImageFile(slot, file) {
+    if (!file || !file.type.startsWith('image/')) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      slot.querySelector('img').src = ev.target.result;
+      slot.classList.add('has-img');
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function pickImage(slot) {
+    if (document.body.classList.contains('present-mode')) return;
+    activeSlot = slot;
+    fileInput.value = '';
+    fileInput.click();
+  }
+
+  fileInput.addEventListener('change', (e) => {
+    const f = e.target.files && e.target.files[0];
+    if (f && activeSlot) applyImageFile(activeSlot, f);
+  });
+
+  function clearImage(slot) {
+    slot.querySelector('img').removeAttribute('src');
+    slot.classList.remove('has-img');
+  }
+
+  // ===== P11 QR Code 連結設定 =====
+  const demoQrSlot = document.getElementById('demo-qr');
+  const demoQrLink = document.getElementById('demoQrLink');
+
+  function normalizeDemoUrl(raw) {
+    const trimmed = (raw || '').trim();
+    if (!trimmed) return '';
+    const candidate = /^https?:\/\//i.test(trimmed) ? trimmed : 'https://' + trimmed;
+    try {
+      const parsed = new URL(candidate);
+      return (parsed.protocol === 'http:' || parsed.protocol === 'https:') ? parsed.href : '';
+    } catch (_) {
+      return '';
+    }
+  }
+
+  function handleQrClick(e, slot) {
+    if (document.body.classList.contains('present-mode')) {
+      const safeUrl = normalizeDemoUrl(slot.dataset.url || (demoQrLink ? demoQrLink.getAttribute('href') : ''));
+      if (!safeUrl) {
+        e.preventDefault();
+      }
+      return;
+    }
+    e.preventDefault();
+    pickImage(slot);
+  }
+
+  function editQrUrl() {
+    if (!demoQrSlot || !demoQrLink) return;
+    const current = demoQrSlot.dataset.url || '';
+    const next = window.prompt('請輸入點擊 QR Code 要前往的網站網址（http:// 或 https://）：', current);
+    if (next === null) return;
+    const safeUrl = normalizeDemoUrl(next);
+    if (next.trim() && !safeUrl) {
+      window.alert('網址格式不正確，請輸入有效的 http:// 或 https:// 網址。');
+      return;
+    }
+    demoQrSlot.dataset.url = safeUrl;
+    demoQrLink.setAttribute('href', safeUrl || '#');
+    demoQrSlot.classList.toggle('has-url', Boolean(safeUrl));
+  }
+
+  document.querySelectorAll('.img-slot').forEach((slot) => {
+    slot.addEventListener('dragover', (e) => { if (!document.body.classList.contains('present-mode')) { e.preventDefault(); slot.classList.add('drag-over'); } });
+    slot.addEventListener('dragleave', () => slot.classList.remove('drag-over'));
+    slot.addEventListener('drop', (e) => {
+      if (document.body.classList.contains('present-mode')) return;
+      e.preventDefault();
+      slot.classList.remove('drag-over');
+      const f = e.dataTransfer.files && e.dataTransfer.files[0];
+      if (f) applyImageFile(slot, f);
+    });
+  });
+
+  function saveHtml() {
+    const notesWereOpen = notesEl.classList.contains('open');
+    if (notesWereOpen) notesEl.classList.remove('open');
+    const prevIdx = idx;
+    const prevDots = dotsEl.innerHTML;
+    const prevCounter = counterEl.textContent;
+    dotsEl.innerHTML = '';
+    counterEl.textContent = `01 / ${String(slides.length).padStart(2, '0')}`;
+    slides.forEach((s, i) => s.classList.toggle('active', i === 0));
+    const serialized = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+    dotsEl.innerHTML = prevDots;
+    Array.from(dotsEl.children).forEach((d, i) => { d.onclick = () => go(i); });
+    counterEl.textContent = prevCounter;
+    slides.forEach((s, i) => s.classList.toggle('active', i === prevIdx));
+    if (notesWereOpen) notesEl.classList.add('open');
+    const blob = new Blob([serialized], { type: 'text/html;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'FillerCoach_TW_Final_v2_5.html';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  // ===== P01 封面動態聲波（保留原版直條分析波形） =====
+  const canvas = document.getElementById('coverWave');
+  const ctx = canvas.getContext('2d');
+  const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const BARS = 116;
+  const zones = [
+    { start: 0.04, end: 0.28, color: 'normal' },
+    { start: 0.30, end: 0.39, color: 'vowel',  tag: '嗯—' },
+    { start: 0.42, end: 0.61, color: 'normal' },
+    { start: 0.64, end: 0.74, color: 'phrase', tag: '那個' },
+    { start: 0.77, end: 0.96, color: 'normal' }
+  ];
+  const colorMap = {
+    normal: { fill: 'rgba(45, 212, 191, 0.72)', bg: 'rgba(45, 212, 191, 0.07)', line: 'rgba(45, 212, 191, 0.28)', text: '#2DD4BF' },
+    vowel:  { fill: 'rgba(245, 158, 11, 0.88)', bg: 'rgba(245, 158, 11, 0.11)', line: 'rgba(245, 158, 11, 0.42)', text: '#F59E0B' },
+    phrase: { fill: 'rgba(251, 113, 133, 0.86)', bg: 'rgba(251, 113, 133, 0.11)', line: 'rgba(251, 113, 133, 0.42)', text: '#FB7185' }
+  };
+  const baseAmp = Array.from({ length: BARS }, (_, i) => {
+    const p = i / BARS;
+    let env = 0.08;
+    for (const z of zones) {
+      if (p >= z.start && p <= z.end) {
+        const local = (p - z.start) / (z.end - z.start);
+        const bell = Math.sin(local * Math.PI);
+        env = z.color === 'vowel'
+          ? 0.46 + 0.22 * bell
+          : 0.22 + 0.56 * Math.abs(Math.sin(local * Math.PI * (z.color === 'phrase' ? 3.5 : 5.2))) * (0.55 + 0.45 * bell);
+        break;
+      }
+    }
+    return Math.min(0.95, env * (0.78 + 0.22 * Math.sin(i * 1.9 + 0.6)));
+  });
+  function zoneAt(p) {
+    for (const z of zones) if (p >= z.start && p <= z.end) return z.color;
+    return null;
+  }
+
+  let t = 0;
+
+  function renderCoverWave() {
+    const W = canvas.width, H = canvas.height, mid = H * 0.54;
+    ctx.clearRect(0, 0, W, H);
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.10)';
+    ctx.beginPath(); ctx.moveTo(0, mid); ctx.lineTo(W, mid); ctx.stroke();
+    for (const z of zones) {
+      if (z.color === 'normal') continue;
+      const c = colorMap[z.color], x1 = z.start * W, w = (z.end - z.start) * W;
+      ctx.fillStyle = c.bg; ctx.fillRect(x1, 10, w, H - 20);
+      ctx.strokeStyle = c.line; ctx.strokeRect(x1 + 0.5, 10.5, w - 1, H - 21);
+      ctx.fillStyle = c.text; ctx.font = '600 11px "Noto Sans TC", sans-serif'; ctx.fillText(z.tag, x1 + 8, 25);
+    }
+    const gap = W / BARS, bw = Math.max(2.6, gap * 0.48);
+    for (let i = 0; i < BARS; i++) {
+      const z = zoneAt(i / BARS);
+      const breath = prefersReduced ? 1 : (0.86 + 0.18 * Math.sin(t * 2.1 - i * 0.22));
+      const h = Math.max(4, baseAmp[i] * breath * (H * 0.42));
+      ctx.fillStyle = z ? colorMap[z].fill : 'rgba(100, 116, 139, 0.28)';
+      ctx.beginPath(); ctx.roundRect(i * gap + (gap - bw) / 2, mid - h, bw, h * 2, 2); ctx.fill();
+    }
+    if (!prefersReduced) {
+      const ph = ((t * 0.045) % 1) * W;
+      ctx.strokeStyle = 'rgba(238, 243, 248, 0.36)'; ctx.lineWidth = 1.25;
+      ctx.beginPath(); ctx.moveTo(ph, 0); ctx.lineTo(ph, H); ctx.stroke();
+    }
+  }
+
+  // ===== P12 結尾動態聲波（全新多層流動諧波＋微光粒子） =====
+  const thanksCanvas = document.getElementById('thanksWave');
+  const thanksCtx = thanksCanvas ? thanksCanvas.getContext('2d') : null;
+  const THANKS_W = 1156;
+  const THANKS_H = 172;
+  const particles = Array.from({ length: 28 }, (_, i) => ({
+    u: (i + 0.5) / 28,
+    speed: 0.012 + (i % 5) * 0.004,
+    phase: i * 1.37,
+    radius: 1.4 + (i % 3) * 0.85,
+    color: i % 4 === 0 ? 'rgba(245, 158, 11, ' : (i % 3 === 0 ? 'rgba(129, 140, 248, ' : 'rgba(45, 212, 191, ')
+  }));
+
+  function thanksEnvelope(p) {
+    return Math.pow(Math.sin(Math.max(0, Math.min(1, p)) * Math.PI), 1.35);
+  }
+
+  function waveY(p, mid, amp, freq, phase, harm) {
+    const env = thanksEnvelope(p);
+    const base = Math.sin(p * Math.PI * freq + phase);
+    const overtone = Math.sin(p * Math.PI * (freq * 1.85) - phase * 0.72) * harm;
+    return mid + (base * 0.78 + overtone) * amp * env;
+  }
+
+  function renderThanksWave() {
+    if (!thanksCtx) return;
+    thanksCtx.setTransform(2, 0, 0, 2, 0, 0);
+    thanksCtx.clearRect(0, 0, THANKS_W, THANKS_H);
+
+    const mid = THANKS_H * 0.5;
+    const phaseBase = prefersReduced ? 0.8 : t * 2.15;
+
+    // 細緻水平中線與對稱微刻度
+    thanksCtx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
+    thanksCtx.lineWidth = 1;
+    thanksCtx.beginPath();
+    thanksCtx.moveTo(28, mid);
+    thanksCtx.lineTo(THANKS_W - 28, mid);
+    thanksCtx.stroke();
+
+    for (let i = 1; i < 24; i++) {
+      const gx = (i / 24) * THANKS_W;
+      const tickH = i % 4 === 0 ? 11 : 5;
+      thanksCtx.strokeStyle = i % 4 === 0 ? 'rgba(148, 163, 184, 0.16)' : 'rgba(148, 163, 184, 0.08)';
+      thanksCtx.beginPath();
+      thanksCtx.moveTo(gx, mid - tickH);
+      thanksCtx.lineTo(gx, mid + tickH);
+      thanksCtx.stroke();
+    }
+
+    // 柔和掃描光暈
+    if (!prefersReduced) {
+      const sheenX = ((t * 0.085) % 1.3 - 0.15) * THANKS_W;
+      const sheen = thanksCtx.createRadialGradient(sheenX, mid, 6, sheenX, mid, 190);
+      sheen.addColorStop(0, 'rgba(45, 212, 191, 0.18)');
+      sheen.addColorStop(0.5, 'rgba(129, 140, 248, 0.06)');
+      sheen.addColorStop(1, 'rgba(45, 212, 191, 0)');
+      thanksCtx.fillStyle = sheen;
+      thanksCtx.fillRect(0, 0, THANKS_W, THANKS_H);
+    }
+
+    const layers = [
+      { color: '#818CF8', fillA: 0.16, amp: 52, freq: 5.0, speed: -0.78, harm: 0.28, width: 1.8, glow: 8,  mirror: true  },
+      { color: '#F59E0B', fillA: 0.00, amp: 32, freq: 7.4, speed: 1.15,  harm: 0.22, width: 1.5, glow: 6,  mirror: false },
+      { color: '#FB7185', fillA: 0.00, amp: 24, freq: 6.2, speed: -1.32, harm: 0.18, width: 1.2, glow: 4,  mirror: false },
+      { color: '#2DD4BF', fillA: 0.24, amp: 58, freq: 4.2, speed: 1.00,  harm: 0.30, width: 2.6, glow: 14, mirror: true  }
+    ];
+
+    const STEPS = 180;
+    for (const ly of layers) {
+      const ph = phaseBase * ly.speed;
+
+      // 漸層填充帶
+      if (ly.fillA > 0) {
+        thanksCtx.beginPath();
+        for (let i = 0; i <= STEPS; i++) {
+          const p = i / STEPS;
+          const x = 16 + p * (THANKS_W - 32);
+          const y = waveY(p, mid, ly.amp, ly.freq, ph, ly.harm);
+          if (i === 0) thanksCtx.moveTo(x, y);
+          else thanksCtx.lineTo(x, y);
+        }
+        for (let i = STEPS; i >= 0; i--) {
+          const p = i / STEPS;
+          const x = 16 + p * (THANKS_W - 32);
+          const y = mid - (waveY(p, mid, ly.amp, ly.freq, ph, ly.harm) - mid);
+          thanksCtx.lineTo(x, y);
+        }
+        thanksCtx.closePath();
+        const grad = thanksCtx.createLinearGradient(0, mid - ly.amp, 0, mid + ly.amp);
+        const rgb = ly.color === '#2DD4BF' ? '45, 212, 191' : '129, 140, 248';
+        grad.addColorStop(0, `rgba(${rgb}, ${ly.fillA})`);
+        grad.addColorStop(0.5, `rgba(${rgb}, 0.03)`);
+        grad.addColorStop(1, `rgba(${rgb}, ${ly.fillA})`);
+        thanksCtx.fillStyle = grad;
+        thanksCtx.fill();
+      }
+
+      // 主曲線
+      thanksCtx.save();
+      thanksCtx.strokeStyle = ly.color;
+      thanksCtx.lineWidth = ly.width;
+      thanksCtx.shadowColor = ly.color;
+      thanksCtx.shadowBlur = ly.glow;
+      thanksCtx.globalAlpha = ly.color === '#FB7185' ? 0.55 : (ly.color === '#F59E0B' ? 0.68 : 0.92);
+      thanksCtx.beginPath();
+      for (let i = 0; i <= STEPS; i++) {
+        const p = i / STEPS;
+        const x = 16 + p * (THANKS_W - 32);
+        const y = waveY(p, mid, ly.amp, ly.freq, ph, ly.harm);
+        if (i === 0) thanksCtx.moveTo(x, y);
+        else thanksCtx.lineTo(x, y);
+      }
+      thanksCtx.stroke();
+
+      // 鏡像柔線
+      if (ly.mirror) {
+        thanksCtx.globalAlpha = 0.42;
+        thanksCtx.lineWidth = ly.width * 0.72;
+        thanksCtx.beginPath();
+        for (let i = 0; i <= STEPS; i++) {
+          const p = i / STEPS;
+          const x = 16 + p * (THANKS_W - 32);
+          const y = mid - (waveY(p, mid, ly.amp, ly.freq, ph, ly.harm) - mid);
+          if (i === 0) thanksCtx.moveTo(x, y);
+          else thanksCtx.lineTo(x, y);
+        }
+        thanksCtx.stroke();
+      }
+      thanksCtx.restore();
+    }
+
+    // 沿主波峰漂浮的微光粒子
+    for (const pt of particles) {
+      const p = prefersReduced ? pt.u : ((pt.u + t * pt.speed) % 1);
+      const env = thanksEnvelope(p);
+      if (env < 0.08) continue;
+      const x = 16 + p * (THANKS_W - 32);
+      const driftY = Math.sin(phaseBase * 0.9 + pt.phase) * 14 * env;
+      const y = waveY(p, mid, 58, 4.2, phaseBase, 0.30) + driftY;
+      const alpha = (0.35 + 0.55 * env) * (0.65 + 0.35 * Math.sin(phaseBase * 1.4 + pt.phase));
+      thanksCtx.fillStyle = pt.color + alpha.toFixed(3) + ')';
+      thanksCtx.beginPath();
+      thanksCtx.arc(x, y, pt.radius, 0, Math.PI * 2);
+      thanksCtx.fill();
+    }
+  }
+
+  function drawWave() {
+    if (idx === 0) {
+      renderCoverWave();
+    } else if (idx === slides.length - 1 && thanksCtx) {
+      renderThanksWave();
+    }
+    if (!prefersReduced) { t += 0.018; requestAnimationFrame(drawWave); }
+  }
+
+  renderCoverWave();
+  if (thanksCtx) renderThanksWave();
+  drawWave();
+</script>
+
+
+</body></html>
