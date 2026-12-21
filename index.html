@@ -2993,11 +2993,15 @@
       scheduleRecompute(true, true);
     });
 
-    el.exportCsvBtn.addEventListener('click', () => {
+   el.exportCsvBtn.addEventListener('click', () => {
       if (!state.events.length) return;
       const map = { keep: '保留', mute: '消音', cut: '剪掉' };
       const rows = [['編號', '開始時間', '結束時間', '區段顯示', '處理方式', '前段淡出(ms)', '後段淡入(ms)']];
-      for (const ev of state.events) rows.push([ev.id, fmtShort(ev.startTime), fmtShort(ev.endTime), `${fmtShort(ev.startTime)} - ${fmtShort(ev.endTime)}`, map[ev.action], ev.fadeOutMs, ev.fadeInMs]);
+      for (const ev of state.events) {
+        const s = fmtShort(ev.startTime);
+        const e = fmtShort(ev.endTime);
+        rows.push([ev.id, `="${s}"`, `="${e}"`, `${s} - ${e}`, map[ev.action], ev.fadeOutMs, ev.fadeInMs]);
+      }
       triggerDownload(new Blob(['\uFEFF' + rows.map((r) => r.join(',')).join('\n')], { type: 'text/csv;charset=utf-8;' }), `${getExportBaseName()}_時間表.csv`);
     });
 
