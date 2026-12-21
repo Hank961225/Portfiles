@@ -301,6 +301,7 @@
     .scan-bar-track { width: min(320px, 86%); height: 8px; border-radius: 999px; background: rgba(255,255,255,0.12); overflow: hidden; margin-bottom: 8px; }
     .scan-bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--filler)); transition: width 0.12s ease; }
     .scan-meta { font-size: 0.8rem; color: var(--text-dim); }
+    .scan-cancel-btn { margin-top: 12px; height: 32px; font-size: 0.78rem; padding: 0 14px; }
 
     /* Transport Controls */
     .transport-bar {
@@ -328,7 +329,7 @@
       width: 30px; height: 30px; border-radius: 6px; font-size: 0.96rem; cursor: pointer; display: grid; place-items: center;
     }
     .vol-btn:hover { background: var(--bg-hover); }
-    /* === 統一加大所有 range 拉桿可點擊／拖曳範圍（視覺仍維持細軌道） === */
+
     input[type="range"].fade-slider,
     input[type="range"]#volumeSlider,
     .setting-block input[type="range"] {
@@ -393,7 +394,7 @@
     .kpi-value { font-size: 1.16rem; font-weight: 800; margin-top: 2px; }
     .kpi-value.accent-filler { color: var(--filler); }
 
-    /* ========= Right Inspector Panel (No Bottom Export Bar) ========= */
+    /* ========= Right Inspector Panel ========= */
     .inspector-tabs { display: flex; border-bottom: 1px solid var(--border); padding: 6px 8px 0; gap: 4px; background: rgba(255,255,255,0.015); }
     .itab {
       flex: 1; appearance: none; border: none; background: transparent; color: var(--text-dim);
@@ -487,7 +488,6 @@
     .fade-item { display: flex; flex-direction: column; gap: 4px; }
     .fade-label-row { display: flex; justify-content: space-between; align-items: center; font-size: 0.72rem; color: var(--text-dim); font-weight: 600; }
     .fade-val { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: #a5b4fc; font-weight: 700; }
-    /* .fade-slider 尺寸與外觀已整合至上方統一 range 拉桿規則 */
     .fade-hint { margin-top: 6px; font-size: 0.71rem; color: var(--text-muted); line-height: 1.4; }
     .empty-msg { text-align: center; padding: 36px 16px; color: var(--text-dim); font-size: 0.88rem; line-height: 1.6; }
 
@@ -611,7 +611,7 @@
   <input type="file" id="mediaInput" accept="video/*,audio/*,.mp4,.mov,.m4v,.webm,.wav,.mp3,.m4a,.aac,.ogg" style="display:none;" />
   <input type="file" id="localModelInput" accept=".onnx" style="display:none;" />
 
-  <!-- Top Navbar (Export button ONLY here with ㄩ + ↑ share/export icon) -->
+  <!-- Top Navbar -->
   <header class="topbar">
     <div class="brand">
       <div class="brand-logo">FC</div>
@@ -716,6 +716,7 @@
             <div class="scan-title" id="scanStageText">正在準備掃描...</div>
             <div class="scan-bar-track"><div class="scan-bar-fill" id="scanBarFill"></div></div>
             <div class="scan-meta" id="scanPctText">0%</div>
+            <button id="cancelScanBtn" class="icon-btn scan-cancel-btn">取消分析</button>
           </div>
         </div>
 
@@ -754,7 +755,7 @@
         </div>
       </section>
 
-      <!-- Right: Inspector List & Stats (Export button removed here) -->
+      <!-- Right: Inspector List & Stats -->
       <section class="panel">
         <div class="inspector-tabs">
           <button class="itab active" data-pane="listPane">✂️ 贅字修改清單 <span id="listCountBadge" class="itab-count">0</span></button>
@@ -925,8 +926,9 @@
   </div>
 
   <script>
-    // ========= 1. ONNX Runtime 效能設定 =========
-    ort.env.wasm.wasmPaths = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/';
+    // ========= 1. ONNX Runtime 效能設定與內嵌 Worker =========
+    const ORT_CDN_BASE = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/';
+    ort.env.wasm.wasmPaths = ORT_CDN_BASE;
     ort.env.wasm.simd = true;
     ort.env.wasm.numThreads = (typeof crossOriginIsolated !== 'undefined' && crossOriginIsolated)
       ? Math.min(4, navigator.hardwareConcurrency || 2)
@@ -937,22 +939,131 @@
     const WIN_SAMPLES = 16000;
     const HOP_SEC = 0.25;
     const HOP_SAMPLES = Math.round(SR * HOP_SEC);
-    const BATCH_SIZE = 8;             // 小批次＋固定形狀減少主執行緒停頓與 WASM 峰值記憶體
-    const SILENCE_SKIP_RMS = 0.0018;  // 低於最低背景音門檻 (0.002)，直接跳過推論大幅提速
+    const WORKER_BATCH_SIZE = 16;             // Worker 內較大批次，降低 JS↔WASM 跨界次數
+    const MAIN_BATCH_SIZE = 8;                // 主執行緒備援使用小批次減少單幀阻塞
+    const SILENCE_SKIP_RMS = 0.0018;          // 低於進階設定最低背景音門檻 (0.002)，不影響調整參數重算
+    const MAX_AUDIO_CACHE_BYTES = 120 * 1024 * 1024; // 超過約 120MB（約 10 分鐘 48kHz 立體聲）分析完即釋放 RAM
     const SKIP_SEC = 5;
     const MINI_CONTEXT_PAD = 1.8;
     const DEFAULT_FADE_MS = 20;
 
     const DEFAULTS = { threshold: 0.65, minHits: 2, minRms: 0.012, mergeGap: 0.6, preroll: 0.5 };
 
+    const ONNX_WORKER_SOURCE = [
+      "importScripts('" + ORT_CDN_BASE + "ort.min.js');",
+      "ort.env.wasm.wasmPaths = '" + ORT_CDN_BASE + "';",
+      "ort.env.wasm.simd = true;",
+      "ort.env.wasm.numThreads = (typeof crossOriginIsolated !== 'undefined' && crossOriginIsolated) ? Math.min(4, (self.navigator && self.navigator.hardwareConcurrency) || 2) : 1;",
+      "let session = null;",
+      "let cancelledToken = 0;",
+      "let runQueue = Promise.resolve();",
+      "self.onmessage = function(e) {",
+      "  const msg = e.data || {};",
+      "  if (msg.type === 'cancel') {",
+      "    if (msg.token > cancelledToken) cancelledToken = msg.token;",
+      "    return;",
+      "  }",
+      "  if (msg.type === 'init') {",
+      "    runQueue = runQueue.then(async function() {",
+      "      try {",
+      "        if (session && typeof session.release === 'function') { try { await session.release(); } catch (_) {} }",
+      "        session = await ort.InferenceSession.create(msg.modelBuffer, {",
+      "          executionProviders: ['wasm'],",
+      "          graphOptimizationLevel: 'all',",
+      "          enableMemPattern: true",
+      "        });",
+      "        self.postMessage({ type: 'init_done', id: msg.id });",
+      "      } catch (err) {",
+      "        self.postMessage({ type: 'init_error', id: msg.id, error: (err && err.message) ? err.message : String(err) });",
+      "      }",
+      "    });",
+      "    return;",
+      "  }",
+      "  if (msg.type === 'analyze') {",
+      "    runQueue = runQueue.then(async function() {",
+      "      const token = msg.token;",
+      "      const pcm = new Float32Array(msg.pcmBuffer);",
+      "      const activeIndices = new Int32Array(msg.activeIndicesBuffer);",
+      "      const winSamples = msg.winSamples;",
+      "      const hopSamples = msg.hopSamples;",
+      "      const batchSize = msg.batchSize;",
+      "      const activeCount = activeIndices.length;",
+      "      if (!session) {",
+      "        self.postMessage({ type: 'error', token: token, error: '模型尚未初始化', pcmBuffer: pcm.buffer }, [pcm.buffer]);",
+      "        return;",
+      "      }",
+      "      if (token <= cancelledToken) {",
+      "        self.postMessage({ type: 'cancelled', token: token, pcmBuffer: pcm.buffer }, [pcm.buffer]);",
+      "        return;",
+      "      }",
+      "      try {",
+      "        const inputName = session.inputNames[0] || 'audio_1sec';",
+      "        const outputName = session.outputNames[0] || 'probs';",
+      "        const fullBatchBuf = new Float32Array(batchSize * winSamples);",
+      "        const probsOut = new Float32Array(activeCount * 4);",
+      "        let lastReport = performance.now();",
+      "        for (let i = 0; i < activeCount; i += batchSize) {",
+      "          if (token <= cancelledToken) {",
+      "            self.postMessage({ type: 'cancelled', token: token, pcmBuffer: pcm.buffer }, [pcm.buffer]);",
+      "            return;",
+      "          }",
+      "          const bs = Math.min(batchSize, activeCount - i);",
+      "          if (bs < batchSize) fullBatchBuf.fill(0);",
+      "          for (let b = 0; b < bs; b++) {",
+      "            const s = activeIndices[i + b] * hopSamples;",
+      "            const len = Math.min(winSamples, pcm.length - s);",
+      "            const offset = b * winSamples;",
+      "            fullBatchBuf.set(pcm.subarray(s, s + len), offset);",
+      "            if (len < winSamples) fullBatchBuf.fill(0, offset + len, offset + winSamples);",
+      "          }",
+      "          const tensor = new ort.Tensor('float32', fullBatchBuf, [batchSize, winSamples]);",
+      "          let results = null;",
+      "          try {",
+      "            results = await session.run({ [inputName]: tensor });",
+      "            const outProbs = results[outputName].data;",
+      "            probsOut.set(outProbs.subarray(0, bs * 4), i * 4);",
+      "          } finally {",
+      "            if (results) {",
+      "              const keys = Object.keys(results);",
+      "              for (let k = 0; k < keys.length; k++) {",
+      "                const r = results[keys[k]];",
+      "                if (r && typeof r.dispose === 'function') { try { r.dispose(); } catch (_) {} }",
+      "              }",
+      "            }",
+      "          }",
+      "          const now = performance.now();",
+      "          if (now - lastReport >= 60 || i + bs >= activeCount) {",
+      "            self.postMessage({ type: 'progress', token: token, done: Math.min(i + bs, activeCount), total: activeCount });",
+      "            lastReport = now;",
+      "          }",
+      "        }",
+      "        if (token <= cancelledToken) {",
+      "          self.postMessage({ type: 'cancelled', token: token, pcmBuffer: pcm.buffer }, [pcm.buffer]);",
+      "          return;",
+      "        }",
+      "        self.postMessage({ type: 'done', token: token, pcmBuffer: pcm.buffer, probsBuffer: probsOut.buffer }, [pcm.buffer, probsOut.buffer]);",
+      "      } catch (err) {",
+      "        self.postMessage({ type: 'error', token: token, error: (err && err.message) ? err.message : String(err), pcmBuffer: pcm.buffer }, [pcm.buffer]);",
+      "      }",
+      "    });",
+      "  }",
+      "};"
+    ].join('\n');
+
     const state = {
       session: null,
       modelReadyPromise: null,
+      worker: null,
+      workerUrl: null,
+      useWorker: false,
+      modelReady: false,
+      workerInitSeq: 0,
+      workerAnalyzeJob: null,
       mediaFile: null,
       mediaUrl: null,
       isAudioOnly: false,
       duration: 0,
-      decodedAudioBuffer: null, // 快取原始高音質解碼結果，匯出免二次解碼
+      decodedAudioBuffer: null,
       pcm: null,
       waveformPeaks: [],
       rawFrames: [],
@@ -988,6 +1099,9 @@
       activeExportOsc: null,
       analysisToken: 0,
       miniPeaksCache: { key: '', peaks: null },
+      timelineStaticCanvas: document.createElement('canvas'),
+      timelineCacheKey: '',
+      timelineVersion: 0,
       lightUiRaf: null,
       pendingLightEv: null,
       pendingLightBoundsChanged: false,
@@ -1009,7 +1123,7 @@
       ytControls: $('ytControls'), ytProgWrap: $('ytProgWrap'), ytProgMarkers: $('ytProgMarkers'),
       ytProgFill: $('ytProgFill'), ytProgThumb: $('ytProgThumb'), ytHoverTip: $('ytHoverTip'),
       ytPlayBtn: $('ytPlayBtn'), ytTimeText: $('ytTimeText'), ytFsBtn: $('ytFsBtn'), ytFsIcon: $('ytFsIcon'),
-      scanOverlay: $('scanOverlay'), scanStageText: $('scanStageText'), scanBarFill: $('scanBarFill'), scanPctText: $('scanPctText'),
+      scanOverlay: $('scanOverlay'), scanStageText: $('scanStageText'), scanBarFill: $('scanBarFill'), scanPctText: $('scanPctText'), cancelScanBtn: $('cancelScanBtn'),
       skipBackBtn: $('skipBackBtn'), playPauseBtn: $('playPauseBtn'), skipFwdBtn: $('skipFwdBtn'),
       speedBtn: $('speedBtn'), previewToggleBtn: $('previewToggleBtn'),
       muteBtn: $('muteBtn'), volumeSlider: $('volumeSlider'),
@@ -1039,6 +1153,9 @@
     };
 
     // ========= 2. 共用工具 =========
+    function yieldToBrowser() {
+      return new Promise((resolve) => setTimeout(resolve, 0));
+    }
     function fmtTime(sec) {
       if (!isFinite(sec) || sec < 0) sec = 0;
       const m = Math.floor(sec / 60);
@@ -1079,13 +1196,14 @@
       el.enginePill.className = `engine-pill ${cls}`;
       el.engineText.textContent = text;
     }
-    function setScanOverlay(active, text = '', pct = 0) {
+    function setScanOverlay(active, text = '', pct = 0, showCancel = true) {
       el.scanOverlay.classList.toggle('active', active);
       if (active) {
         el.scanStageText.textContent = text;
         const p = clamp(Math.round(pct), 0, 100);
         el.scanBarFill.style.width = `${p}%`;
         el.scanPctText.textContent = `${p}%`;
+        el.cancelScanBtn.style.display = showCancel ? 'inline-flex' : 'none';
       }
     }
     function showPreviewToast(type, text, ms = 850) {
@@ -1105,18 +1223,163 @@
       document.body.appendChild(a); a.click();
       setTimeout(() => { if (a.parentNode) document.body.removeChild(a); URL.revokeObjectURL(url); }, 15000);
     }
+    function invalidateTimelineCache() {
+      state.timelineVersion += 1;
+      state.timelineCacheKey = '';
+    }
 
-    // ========= 3. 背景自動載入 ONNX 模型 =========
+    // ========= 3. 背景自動載入 ONNX 模型（Worker 優先 + 主執行緒自動備援） =========
+    function destroyWorker() {
+      if (state.worker) {
+        try { state.worker.terminate(); } catch (_) {}
+        state.worker = null;
+      }
+      if (state.workerUrl) {
+        URL.revokeObjectURL(state.workerUrl);
+        state.workerUrl = null;
+      }
+      state.useWorker = false;
+      state.workerAnalyzeJob = null;
+    }
+
+    function initWorkerWithBuffer(modelBuffer) {
+      return new Promise((resolve, reject) => {
+        if (typeof Worker === 'undefined' || typeof Blob === 'undefined') {
+          reject(new Error('瀏覽器不支援 Web Worker'));
+          return;
+        }
+        destroyWorker();
+        let worker;
+        let url;
+        try {
+          const blob = new Blob([ONNX_WORKER_SOURCE], { type: 'application/javascript' });
+          url = URL.createObjectURL(blob);
+          worker = new Worker(url);
+        } catch (err) {
+          if (url) URL.revokeObjectURL(url);
+          reject(err);
+          return;
+        }
+
+        const initId = ++state.workerInitSeq;
+        let settled = false;
+        const timer = setTimeout(() => {
+          if (settled) return;
+          settled = true;
+          try { worker.terminate(); } catch (_) {}
+          URL.revokeObjectURL(url);
+          reject(new Error('Worker 初始化逾時'));
+        }, 15000);
+
+        worker.onmessage = (e) => {
+          const msg = e.data || {};
+          if (!settled) {
+            if (msg.type === 'init_done' && msg.id === initId) {
+              settled = true;
+              clearTimeout(timer);
+              state.worker = worker;
+              state.workerUrl = url;
+              state.useWorker = true;
+              resolve();
+            } else if (msg.type === 'init_error' && msg.id === initId) {
+              settled = true;
+              clearTimeout(timer);
+              try { worker.terminate(); } catch (_) {}
+              URL.revokeObjectURL(url);
+              reject(new Error(msg.error || 'Worker 模型初始化失敗'));
+            }
+            return;
+          }
+          handleWorkerRuntimeMessage(msg);
+        };
+
+        worker.onerror = (err) => {
+          if (!settled) {
+            settled = true;
+            clearTimeout(timer);
+            try { worker.terminate(); } catch (_) {}
+            URL.revokeObjectURL(url);
+            reject(new Error((err && err.message) ? err.message : 'Worker 啟動失敗'));
+            return;
+          }
+          if (state.workerAnalyzeJob) {
+            const job = state.workerAnalyzeJob;
+            state.workerAnalyzeJob = null;
+            job.reject(new Error((err && err.message) ? err.message : 'Worker 執行中發生錯誤'));
+          }
+        };
+
+        worker.postMessage({ type: 'init', id: initId, modelBuffer }, [modelBuffer]);
+      });
+    }
+
+    function handleWorkerRuntimeMessage(msg) {
+      const job = state.workerAnalyzeJob;
+      if (!job || msg.token !== job.token) return;
+      if (msg.type === 'progress') {
+        if (job.onProgress) job.onProgress(msg.done, msg.total);
+      } else if (msg.type === 'done') {
+        state.workerAnalyzeJob = null;
+        job.resolve({ cancelled: false, pcmBuffer: msg.pcmBuffer, probsBuffer: msg.probsBuffer });
+      } else if (msg.type === 'cancelled') {
+        state.workerAnalyzeJob = null;
+        job.resolve({ cancelled: true, pcmBuffer: msg.pcmBuffer });
+      } else if (msg.type === 'error') {
+        state.workerAnalyzeJob = null;
+        if (msg.pcmBuffer && job.token === state.analysisToken) {
+          state.pcm = new Float32Array(msg.pcmBuffer);
+        }
+        job.reject(new Error(msg.error || 'Worker 推論失敗'));
+      }
+    }
+
+    function runWorkerInference(token, pcm, activeIndices, onProgress) {
+      return new Promise((resolve, reject) => {
+        if (!state.useWorker || !state.worker) {
+          reject(new Error('Worker 未就緒'));
+          return;
+        }
+        state.workerAnalyzeJob = { token, resolve, reject, onProgress };
+        const idxArr = new Int32Array(activeIndices);
+        state.worker.postMessage(
+          {
+            type: 'analyze',
+            token,
+            pcmBuffer: pcm.buffer,
+            activeIndicesBuffer: idxArr.buffer,
+            winSamples: WIN_SAMPLES,
+            hopSamples: HOP_SAMPLES,
+            batchSize: WORKER_BATCH_SIZE,
+          },
+          [pcm.buffer, idxArr.buffer]
+        );
+      });
+    }
+
     async function initSessionFromBuffer(arrayBuffer) {
       setEngineStatus('', '準備中...');
-      state.session = await ort.InferenceSession.create(arrayBuffer, {
-        executionProviders: ['wasm'],
-        graphOptimizationLevel: 'all',
-        enableMemPattern: true,
-      });
-      setEngineStatus('ready', '系統就緒');
-      el.localFallbackBar.classList.remove('show');
-      return state.session;
+      state.modelReady = false;
+      const fallbackBuf = arrayBuffer.slice(0);
+      try {
+        await initWorkerWithBuffer(arrayBuffer);
+        state.session = null;
+        state.modelReady = true;
+        setEngineStatus('ready', '背景加速就緒');
+        el.localFallbackBar.classList.remove('show');
+        return true;
+      } catch (workerErr) {
+        console.warn('Web Worker 啟用失敗，自動改用主執行緒推論：', workerErr);
+        destroyWorker();
+        state.session = await ort.InferenceSession.create(fallbackBuf, {
+          executionProviders: ['wasm'],
+          graphOptimizationLevel: 'all',
+          enableMemPattern: true,
+        });
+        state.modelReady = true;
+        setEngineStatus('ready', '系統就緒');
+        el.localFallbackBar.classList.remove('show');
+        return true;
+      }
     }
 
     async function autoLoadModel() {
@@ -1146,7 +1409,29 @@
       } catch (err) { alert(`模型載入失敗：${err.message}`); }
     });
 
-    // ========= 4. 媒體載入 =========
+    // ========= 4. 媒體載入與取消掃描 =========
+    function cancelOngoingAnalysis() {
+      const prevToken = state.analysisToken;
+      state.analysisToken += 1;
+      state.isAnalyzing = false;
+      if (state.useWorker && state.worker) {
+        try { state.worker.postMessage({ type: 'cancel', token: prevToken }); } catch (_) {}
+      }
+      if (state.workerAnalyzeJob) {
+        const job = state.workerAnalyzeJob;
+        state.workerAnalyzeJob = null;
+        job.resolve({ cancelled: true });
+      }
+      setScanOverlay(false);
+    }
+
+    el.cancelScanBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      cancelOngoingAnalysis();
+      el.fillerList.innerHTML = '<div class="empty-msg">已取消分析。可播放檔案或點右上角「＋ 更換檔案」重新開始。</div>';
+      el.statsSummaryBox.textContent = '分析已取消。';
+    });
+
     function handleMediaFile(file) {
       if (!file) return;
       if (state.isExporting) {
@@ -1154,8 +1439,7 @@
         return;
       }
 
-      state.analysisToken += 1;
-      state.isAnalyzing = false;
+      cancelOngoingAnalysis();
       if (state.rafId) { cancelAnimationFrame(state.rafId); state.rafId = null; }
       if (state.lightUiRaf) { cancelAnimationFrame(state.lightUiRaf); state.lightUiRaf = null; }
       if (state.recomputeTimer) { clearTimeout(state.recomputeTimer); state.recomputeTimer = null; }
@@ -1202,6 +1486,7 @@
       state.autoMutedByPreview = false;
       state.lastExportBlob = null;
       state.lastExportName = '';
+      invalidateTimelineCache();
 
       if (state.hotspotChart) {
         state.hotspotChart.destroy();
@@ -1235,7 +1520,7 @@
       if (e.dataTransfer.files && e.dataTransfer.files[0]) handleMediaFile(e.dataTransfer.files[0]);
     });
 
-    // ========= 5. 極速音軌解碼與直轉 16kHz 單聲道（免 OfflineAudioContext） =========
+    // ========= 5. 非同步分塊音軌解碼與降採樣（防長音檔卡死＋記憶體控管） =========
     function decodeAudioCompat(ctx, buf) {
       return new Promise((resolve, reject) => {
         const p = ctx.decodeAudioData(buf, resolve, reject);
@@ -1243,7 +1528,7 @@
       });
     }
 
-    function downsampleTo16kMono(audioBuffer) {
+    async function downsampleTo16kMonoAsync(audioBuffer, myToken, onProgress) {
       const srcSr = audioBuffer.sampleRate;
       const srcLen = audioBuffer.length;
       const chCount = audioBuffer.numberOfChannels;
@@ -1256,19 +1541,29 @@
       if (srcSr === SR) {
         if (chCount === 1) {
           out.set(channels[0].subarray(0, Math.min(srcLen, targetLen)));
-        } else {
-          const invCh = 1 / chCount;
-          const lim = Math.min(srcLen, targetLen);
-          for (let i = 0; i < lim; i++) {
-            let s = 0;
-            for (let c = 0; c < chCount; c++) s += channels[c][i];
-            out[i] = s * invCh;
+          if (onProgress) onProgress(1);
+          return out;
+        }
+        const invCh = 1 / chCount;
+        const lim = Math.min(srcLen, targetLen);
+        let sliceStart = performance.now();
+        for (let i = 0; i < lim; i++) {
+          let s = 0;
+          for (let c = 0; c < chCount; c++) s += channels[c][i];
+          out[i] = s * invCh;
+          if ((i & 32767) === 32767 && performance.now() - sliceStart >= 14) {
+            if (myToken !== undefined && myToken !== state.analysisToken) return null;
+            if (onProgress) onProgress(i / lim);
+            await yieldToBrowser();
+            sliceStart = performance.now();
           }
         }
+        if (onProgress) onProgress(1);
         return out;
       }
 
       const ratio = srcSr / SR;
+      let sliceStart = performance.now();
       for (let i = 0; i < targetLen; i++) {
         const s0 = Math.floor(i * ratio);
         if (s0 >= srcLen) break;
@@ -1280,7 +1575,15 @@
           for (let c = 0; c < chCount; c++) sum += channels[c][j];
         }
         out[i] = sum / ((s1 - s0) * chCount);
+
+        if ((i & 16383) === 16383 && performance.now() - sliceStart >= 14) {
+          if (myToken !== undefined && myToken !== state.analysisToken) return null;
+          if (onProgress) onProgress(i / targetLen);
+          await yieldToBrowser();
+          sliceStart = performance.now();
+        }
       }
+      if (onProgress) onProgress(1);
       return out;
     }
 
@@ -1292,9 +1595,17 @@
       try {
         const decoded = await decodeAudioCompat(decodeCtx, arrayBuffer);
         if (myToken !== undefined && myToken !== state.analysisToken) return null;
-        state.decodedAudioBuffer = decoded;
-        const pcm = downsampleTo16kMono(decoded);
-        return { pcm, duration: decoded.duration };
+
+        const duration = decoded.duration;
+        const pcm = await downsampleTo16kMonoAsync(decoded, myToken, (ratio) => {
+          setScanOverlay(true, '步驟 1/2：轉換音訊格式與繪製波形...', 10 + ratio * 6);
+        });
+        if (!pcm || (myToken !== undefined && myToken !== state.analysisToken)) return null;
+
+        // 僅對中短音檔保留原始高採樣率快取，長音檔即時釋放避免瀏覽器分頁 OOM 閃退
+        const approxBytes = decoded.length * decoded.numberOfChannels * 4;
+        state.decodedAudioBuffer = approxBytes <= MAX_AUDIO_CACHE_BYTES ? decoded : null;
+        return { pcm, duration };
       } finally {
         if (decodeCtx.close) decodeCtx.close().catch(() => {});
       }
@@ -1319,7 +1630,7 @@
 
     function computeLocalPeaks(startSec, endSec, bins = 160) {
       const peaks = new Float32Array(bins);
-      if (!state.pcm || endSec <= startSec) return peaks;
+      if (!state.pcm || state.pcm.length === 0 || endSec <= startSec) return peaks;
       const pcm = state.pcm;
       const s0 = clamp(Math.floor(startSec * SR), 0, pcm.length - 1);
       const s1 = clamp(Math.ceil(endSec * SR), s0 + 1, pcm.length);
@@ -1338,7 +1649,7 @@
       return peaks;
     }
 
-    // ========= 6. 靜音預篩＋批次重複使用緩衝區 ONNX 極速推論 =========
+    // ========= 6. 靜音預篩＋Web Worker 批次推論（零誤差、不卡 UI） =========
     async function runAnalysis() {
       if (!state.mediaFile) return;
       const myToken = ++state.analysisToken;
@@ -1346,18 +1657,18 @@
       const t0 = performance.now();
 
       try {
-        if (!state.session && state.modelReadyPromise) {
+        if (!state.modelReady && state.modelReadyPromise) {
           setScanOverlay(true, '正在等待系統載入...', 5);
           await state.modelReadyPromise;
           if (myToken !== state.analysisToken) return;
         }
-        if (!state.session) {
-          setScanOverlay(true, '請先載入上方本機 filler_model.onnx 後將自動開始分析', 0);
+        if (!state.modelReady) {
+          setScanOverlay(true, '請先載入上方本機 filler_model.onnx 後將自動開始分析', 0, false);
           return;
         }
 
-        setScanOverlay(true, '步驟 1/2：高速讀取音軌與繪製波形...', 10);
-        await new Promise((r) => requestAnimationFrame(r));
+        setScanOverlay(true, '步驟 1/2：高速讀取音軌中...', 8);
+        await yieldToBrowser();
         if (myToken !== state.analysisToken) return;
 
         const decodedRes = await decodeAndCacheAudio(state.mediaFile, myToken);
@@ -1369,12 +1680,14 @@
         el.durTimeText.textContent = fmtTime(duration);
         updateYtProgressUI(0, duration);
         state.waveformPeaks = computeWaveformPeaks(pcm, 1000);
+        invalidateTimelineCache();
         resizeAndDrawTimeline();
 
-        // 預先計算每段 RMS，靜音段直接跳過推論（節省 20%～45% 時間）
+        // 分塊計算每段 RMS，靜音段跳過推論（不阻塞主執行緒）
         const totalWindows = Math.max(1, Math.floor((pcm.length - WIN_SAMPLES) / HOP_SAMPLES) + 1);
         const frames = new Array(totalWindows);
         const activeIndices = [];
+        let rmsSliceStart = performance.now();
 
         for (let idx = 0; idx < totalWindows; idx++) {
           const s = idx * HOP_SAMPLES;
@@ -1396,63 +1709,92 @@
             rms,
           };
           if (rms >= SILENCE_SKIP_RMS) activeIndices.push(idx);
+
+          if ((idx & 255) === 255 && performance.now() - rmsSliceStart >= 14) {
+            if (myToken !== state.analysisToken) return;
+            setScanOverlay(true, '步驟 1/2：偵測靜音區段...', 16 + (idx / totalWindows) * 4);
+            await yieldToBrowser();
+            rmsSliceStart = performance.now();
+          }
         }
 
-        const inputName = state.session.inputNames[0] || 'audio_1sec';
-        const outputName = state.session.outputNames[0] || 'probs';
         const activeCount = activeIndices.length;
         const skippedCount = totalWindows - activeCount;
 
-        setScanOverlay(true, `步驟 2/2：AI 掃描中（已跳過 ${skippedCount} 段靜音）...`, 20);
-        await new Promise((r) => requestAnimationFrame(r));
-        if (myToken !== state.analysisToken) return;
-
-        // 固定使用同一個 [BATCH_SIZE, WIN_SAMPLES] 緩衝區，尾批補 0 避免重規劃 WASM 記憶體
-        const fullBatchBuf = new Float32Array(BATCH_SIZE * WIN_SAMPLES);
-        let lastYield = performance.now();
-
-        for (let i = 0; i < activeCount; i += BATCH_SIZE) {
+        if (activeCount > 0) {
+          setScanOverlay(true, `步驟 2/2：AI 掃描中（已跳過 ${skippedCount} 段靜音）...`, 20);
+          await yieldToBrowser();
           if (myToken !== state.analysisToken) return;
-          const bs = Math.min(BATCH_SIZE, activeCount - i);
-          if (bs < BATCH_SIZE) fullBatchBuf.fill(0);
 
-          for (let b = 0; b < bs; b++) {
-            const s = activeIndices[i + b] * HOP_SAMPLES;
-            const len = Math.min(WIN_SAMPLES, pcm.length - s);
-            const offset = b * WIN_SAMPLES;
-            fullBatchBuf.set(pcm.subarray(s, s + len), offset);
-            if (len < WIN_SAMPLES) fullBatchBuf.fill(0, offset + len, offset + WIN_SAMPLES);
-          }
-
-          const tensor = new ort.Tensor('float32', fullBatchBuf, [BATCH_SIZE, WIN_SAMPLES]);
-          let results = null;
-          try {
-            results = await state.session.run({ [inputName]: tensor });
-            if (myToken !== state.analysisToken) return;
-            const outProbs = results[outputName].data;
-            for (let b = 0; b < bs; b++) {
-              const f = frames[activeIndices[i + b]];
-              const base = b * 4;
-              const p0 = outProbs[base], p1 = outProbs[base + 1], p2 = outProbs[base + 2], p3 = outProbs[base + 3];
+          if (state.useWorker && state.worker) {
+            const wRes = await runWorkerInference(myToken, pcm, activeIndices, (done, total) => {
+              if (myToken !== state.analysisToken) return;
+              const pct = 20 + (done / Math.max(1, total)) * 80;
+              setScanOverlay(true, `步驟 2/2：AI 背景掃描中 (${done} / ${total})...`, pct);
+            });
+            if (wRes && wRes.pcmBuffer && myToken === state.analysisToken) {
+              state.pcm = new Float32Array(wRes.pcmBuffer);
+            }
+            if (!wRes || wRes.cancelled || myToken !== state.analysisToken) return;
+            const probsOut = new Float32Array(wRes.probsBuffer);
+            for (let i = 0; i < activeCount; i++) {
+              const f = frames[activeIndices[i]];
+              const base = i * 4;
+              const p0 = probsOut[base], p1 = probsOut[base + 1], p2 = probsOut[base + 2], p3 = probsOut[base + 3];
               f.probs = [p0, p1, p2, p3];
               f.pFiller = p2 + p3;
             }
-          } finally {
-            if (results) {
-              for (const k of Object.keys(results)) {
-                if (results[k] && typeof results[k].dispose === 'function') {
-                  try { results[k].dispose(); } catch (_) {}
+          } else {
+            // 主執行緒備援路徑（當瀏覽器不允許 Worker 時）
+            const inputName = state.session.inputNames[0] || 'audio_1sec';
+            const outputName = state.session.outputNames[0] || 'probs';
+            const fullBatchBuf = new Float32Array(MAIN_BATCH_SIZE * WIN_SAMPLES);
+            let lastYield = performance.now();
+
+            for (let i = 0; i < activeCount; i += MAIN_BATCH_SIZE) {
+              if (myToken !== state.analysisToken) return;
+              const bs = Math.min(MAIN_BATCH_SIZE, activeCount - i);
+              if (bs < MAIN_BATCH_SIZE) fullBatchBuf.fill(0);
+
+              for (let b = 0; b < bs; b++) {
+                const s = activeIndices[i + b] * HOP_SAMPLES;
+                const len = Math.min(WIN_SAMPLES, pcm.length - s);
+                const offset = b * WIN_SAMPLES;
+                fullBatchBuf.set(pcm.subarray(s, s + len), offset);
+                if (len < WIN_SAMPLES) fullBatchBuf.fill(0, offset + len, offset + WIN_SAMPLES);
+              }
+
+              const tensor = new ort.Tensor('float32', fullBatchBuf, [MAIN_BATCH_SIZE, WIN_SAMPLES]);
+              let results = null;
+              try {
+                results = await state.session.run({ [inputName]: tensor });
+                if (myToken !== state.analysisToken) return;
+                const outProbs = results[outputName].data;
+                for (let b = 0; b < bs; b++) {
+                  const f = frames[activeIndices[i + b]];
+                  const base = b * 4;
+                  const p0 = outProbs[base], p1 = outProbs[base + 1], p2 = outProbs[base + 2], p3 = outProbs[base + 3];
+                  f.probs = [p0, p1, p2, p3];
+                  f.pFiller = p2 + p3;
+                }
+              } finally {
+                if (results) {
+                  for (const k of Object.keys(results)) {
+                    if (results[k] && typeof results[k].dispose === 'function') {
+                      try { results[k].dispose(); } catch (_) {}
+                    }
+                  }
                 }
               }
-            }
-          }
 
-          const now = performance.now();
-          if (now - lastYield >= 50 || i + bs >= activeCount) {
-            const pct = 20 + ((i + bs) / Math.max(1, activeCount)) * 80;
-            setScanOverlay(true, `步驟 2/2：AI 掃描中 (${Math.min(i + bs, activeCount)} / ${activeCount})...`, pct);
-            await new Promise((r) => requestAnimationFrame(r));
-            lastYield = performance.now();
+              const now = performance.now();
+              if (now - lastYield >= 45 || i + bs >= activeCount) {
+                const pct = 20 + ((i + bs) / Math.max(1, activeCount)) * 80;
+                setScanOverlay(true, `步驟 2/2：AI 掃描中 (${Math.min(i + bs, activeCount)} / ${activeCount})...`, pct);
+                await yieldToBrowser();
+                lastYield = performance.now();
+              }
+            }
           }
         }
 
@@ -1464,7 +1806,7 @@
         if (state.events.length > 0 && state.selectedEventId === null) {
           selectEvent(state.events[0].id, false);
         }
-        console.log(`分析完成，總耗時 ${((performance.now() - t0) / 1000).toFixed(2)}s（跳過靜音 ${skippedCount}/${totalWindows} 段）`);
+        console.log(`分析完成，總耗時 ${((performance.now() - t0) / 1000).toFixed(2)}s（${state.useWorker ? 'Worker' : 'Main'}，跳過靜音 ${skippedCount}/${totalWindows} 段）`);
         setScanOverlay(false);
       } catch (err) {
         if (myToken !== state.analysisToken) return;
@@ -1584,6 +1926,7 @@
     }
 
     function refreshAllUI() {
+      invalidateTimelineCache();
       renderKPIs();
       renderEditSummary();
       renderYtMarkers();
@@ -1625,6 +1968,7 @@
         if (fiEl) fiEl.textContent = `${ev.fadeInMs} ms`;
       }
       if (boundsChanged) {
+        invalidateTimelineCache();
         renderKPIs();
         renderEditSummary();
         renderYtMarkers();
@@ -1638,6 +1982,7 @@
     function getEventById(id) { return state.events.find((e) => e.id === id) || null; }
     function selectEvent(id, scrollIntoView = false) {
       state.selectedEventId = id;
+      invalidateTimelineCache();
       renderFillerList();
       updateQuickEditBar();
       drawTimeline();
@@ -1834,7 +2179,6 @@
       }
     }
 
-    // 局部聲波拖曳互動（動態把柄判定＋window 級別收尾防止卡死與 NaN）
     function detectMiniHitMode(x, x1, x2) {
       const selW = Math.max(0, x2 - x1);
       const innerHandle = selW > 0 ? Math.min(14, Math.max(7, selW * 0.25)) : 14;
@@ -2013,7 +2357,6 @@
     el.ytControls.addEventListener('mouseleave', () => revealYtControls(true));
     el.ytPlayBtn.addEventListener('click', (e) => { e.stopPropagation(); togglePlayPause(false); });
 
-    // YouTube 進度條點擊與拖曳
     function seekFromYtPointer(clientX) {
       const dur = state.duration || el.mediaPlayer.duration || 0;
       if (dur <= 0) return;
@@ -2061,7 +2404,6 @@
     el.ytProgWrap.addEventListener('pointerup', endYtScrub);
     el.ytProgWrap.addEventListener('pointercancel', endYtScrub);
 
-    // 全螢幕切換
     function isFullscreenActive() {
       return !!(document.fullscreenElement || document.webkitFullscreenElement);
     }
@@ -2085,7 +2427,7 @@
     document.addEventListener('fullscreenchange', updateFullscreenIcon);
     document.addEventListener('webkitfullscreenchange', updateFullscreenIcon);
 
-    // ========= 10. 清單、KPI、統計圖與底部完整波形 =========
+    // ========= 10. 清單、KPI、統計圖與離屏快取完整波形 =========
     function renderKPIs() {
       const total = state.events.length;
       const editedCnt = state.events.filter((e) => e.action !== 'keep').length;
@@ -2282,27 +2624,21 @@
     function resizeAndDrawTimeline() {
       const w = el.timelineScroll.clientWidth || 300;
       el.timelineInner.style.width = `${Math.max(w, Math.round(w * state.zoom))}px`;
+      invalidateTimelineCache();
       drawTimeline();
       drawActiveMiniWaveform();
     }
 
-    function drawTimeline() {
-      const canvas = el.timelineCanvas;
-      const rect = canvas.getBoundingClientRect();
-      if (rect.width === 0 || rect.height === 0) return;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const tw = Math.round(rect.width * dpr);
-      const th = Math.round(rect.height * dpr);
-      if (canvas.width !== tw || canvas.height !== th) {
-        canvas.width = tw;
-        canvas.height = th;
+    function renderTimelineStaticLayer(W, H, dpr, tw, th, dur) {
+      const off = state.timelineStaticCanvas;
+      if (off.width !== tw || off.height !== th) {
+        off.width = tw;
+        off.height = th;
       }
-      const ctx = canvas.getContext('2d');
+      const ctx = off.getContext('2d');
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      const W = rect.width, H = rect.height, rulerH = 22, waveH = H - rulerH, midY = rulerH + waveH / 2;
-      const dur = state.duration || el.mediaPlayer.duration || 0;
-
+      const rulerH = 22, waveH = H - rulerH, midY = rulerH + waveH / 2;
       ctx.clearRect(0, 0, W, H);
       ctx.fillStyle = '#121622'; ctx.fillRect(0, 0, W, rulerH);
       ctx.strokeStyle = 'rgba(255,255,255,0.08)';
@@ -2348,8 +2684,35 @@
           }
         }
       }
+    }
+
+    function drawTimeline() {
+      const canvas = el.timelineCanvas;
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const tw = Math.round(rect.width * dpr);
+      const th = Math.round(rect.height * dpr);
+      if (canvas.width !== tw || canvas.height !== th) {
+        canvas.width = tw;
+        canvas.height = th;
+      }
+
+      const W = rect.width, H = rect.height;
+      const dur = state.duration || el.mediaPlayer.duration || 0;
+      const cacheKey = `${tw}|${th}|${dur.toFixed(3)}|${state.timelineVersion}`;
+      if (state.timelineCacheKey !== cacheKey) {
+        renderTimelineStaticLayer(W, H, dpr, tw, th, dur);
+        state.timelineCacheKey = cacheKey;
+      }
+
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, tw, th);
+      ctx.drawImage(state.timelineStaticCanvas, 0, 0);
 
       if (dur > 0) {
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         const curX = (el.mediaPlayer.currentTime / dur) * W;
         ctx.strokeStyle = '#818cf8'; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.moveTo(curX, 0); ctx.lineTo(curX, H); ctx.stroke();
@@ -2638,7 +3001,7 @@
       triggerDownload(new Blob(['\uFEFF' + rows.map((r) => r.join(',')).join('\n')], { type: 'text/csv;charset=utf-8;' }), `${getExportBaseName()}_時間表.csv`);
     });
 
-    // ========= 13. 高速匯出引擎（快取音軌 + Int16Array 加速 + 雙緩衝預載影片） =========
+    // ========= 13. 非同步高速匯出引擎（分塊 WAV 不卡死 + 雙緩衝預載影片） =========
     function pickBestVideoMime() {
       if (typeof MediaRecorder === 'undefined') return null;
       const list = [
@@ -2757,40 +3120,6 @@
       return { outBuffer, keptWithFrames };
     }
 
-    // 使用 Int16Array 直接寫入 WAV（比 DataView.setInt16 快 5～8 倍）
-    function encodeAudioBufferToWavFast(audioBuffer) {
-      const chCount = audioBuffer.numberOfChannels, sr = audioBuffer.sampleRate, numFrames = audioBuffer.length;
-      const dataSize = numFrames * chCount * 2;
-      const arrayBuffer = new ArrayBuffer(44 + dataSize);
-      const view = new DataView(arrayBuffer);
-      const writeStr = (off, s) => { for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); };
-      writeStr(0, 'RIFF'); view.setUint32(4, 36 + dataSize, true); writeStr(8, 'WAVE');
-      writeStr(12, 'fmt '); view.setUint32(16, 16, true); view.setUint16(20, 1, true);
-      view.setUint16(22, chCount, true); view.setUint32(24, sr, true);
-      view.setUint32(28, sr * chCount * 2, true); view.setUint16(32, chCount * 2, true);
-      view.setUint16(34, 16, true); writeStr(36, 'data'); view.setUint32(40, dataSize, true);
-
-      const pcm16 = new Int16Array(arrayBuffer, 44);
-      if (chCount === 1) {
-        const ch0 = audioBuffer.getChannelData(0);
-        for (let i = 0; i < numFrames; i++) {
-          const s = ch0[i];
-          pcm16[i] = s >= 1 ? 32767 : (s <= -1 ? -32768 : (s < 0 ? s * 32768 : s * 32767));
-        }
-      } else {
-        const chs = [];
-        for (let c = 0; c < chCount; c++) chs.push(audioBuffer.getChannelData(c));
-        let p = 0;
-        for (let i = 0; i < numFrames; i++) {
-          for (let c = 0; c < chCount; c++) {
-            const s = chs[c][i];
-            pcm16[p++] = s >= 1 ? 32767 : (s <= -1 ? -32768 : (s < 0 ? s * 32768 : s * 32767));
-          }
-        }
-      }
-      return new Blob([arrayBuffer], { type: 'audio/wav' });
-    }
-
     function cleanupExportResources() {
       if (state.activeExportOsc) { try { state.activeExportOsc.stop(); } catch (_) {} state.activeExportOsc = null; }
       if (state.activeExportRecorder && state.activeExportRecorder.state !== 'inactive') { try { state.activeExportRecorder.stop(); } catch (_) {} }
@@ -2806,11 +3135,12 @@
     async function getCachedOrDecodeAudio(audioCtx) {
       if (state.decodedAudioBuffer) return state.decodedAudioBuffer;
       const decoded = await decodeAudioCompat(audioCtx, await state.mediaFile.arrayBuffer());
-      state.decodedAudioBuffer = decoded;
+      const approxBytes = decoded.length * decoded.numberOfChannels * 4;
+      if (approxBytes <= MAX_AUDIO_CACHE_BYTES) state.decodedAudioBuffer = decoded;
       return decoded;
     }
 
-    function buildWavBlobDirectly(srcBuffer, edits) {
+    async function buildWavBlobDirectlyAsync(srcBuffer, edits, onProgress) {
       const sr = srcBuffer.sampleRate;
       const srcLen = srcBuffer.length;
       const chCount = srcBuffer.numberOfChannels;
@@ -2848,6 +3178,9 @@
 
       const pcm16 = new Int16Array(arrayBuffer, 44);
       let p = 0;
+      let doneFrames = 0;
+      let sliceStart = performance.now();
+
       for (const seg of keptWithFrames) {
         const { inStart, inEnd, segLen } = seg;
         const activeMutes = muteRanges.filter((m) => (m.mEnd + m.fiFrames) > inStart && (m.mStart - m.foFrames) < inEnd);
@@ -2876,8 +3209,16 @@
             const s = chs[c][idx] * g;
             pcm16[p++] = s >= 1 ? 32767 : (s <= -1 ? -32768 : (s < 0 ? s * 32768 : s * 32767));
           }
+          doneFrames++;
+          if ((k & 16383) === 16383 && performance.now() - sliceStart >= 16) {
+            if (state.exportAbort) return null;
+            if (onProgress) onProgress(doneFrames / totalOutFrames);
+            await yieldToBrowser();
+            sliceStart = performance.now();
+          }
         }
       }
+      if (state.exportAbort) return null;
       return { blob: new Blob([arrayBuffer], { type: 'audio/wav' }), outDuration: totalOutFrames / sr, sr };
     }
 
@@ -2886,14 +3227,17 @@
       const audioCtx = new AudioCtx();
       state.activeExportCtx = audioCtx;
       el.exportPreviewBox.classList.remove('show');
-      el.exportTimeLeftText.textContent = '使用快取音軌極速合成中（低記憶體模式）...';
-      setExportProgress(30, '套用修剪與封裝 WAV 檔案...');
-      await new Promise((r) => requestAnimationFrame(r));
+      el.exportTimeLeftText.textContent = '非同步低記憶體模式合成中（隨時可按取消）...';
+      setExportProgress(10, state.decodedAudioBuffer ? '準備快取音軌...' : '讀取原始音軌中...');
+      await yieldToBrowser();
 
       const srcBuffer = await getCachedOrDecodeAudio(audioCtx);
       if (state.exportAbort) return;
-      const { blob, outDuration, sr } = buildWavBlobDirectly(srcBuffer, getNormalizedEdits(srcBuffer.duration));
-      if (state.exportAbort) return;
+      const result = await buildWavBlobDirectlyAsync(srcBuffer, getNormalizedEdits(srcBuffer.duration), (ratio) => {
+        setExportProgress(15 + ratio * 83, '套用修剪與封裝 WAV 檔案...');
+      });
+      if (!result || state.exportAbort) return;
+      const { blob, outDuration, sr } = result;
       setExportProgress(100, '完成！');
       showExportDone(blob, `${getExportBaseName()}_已修剪.wav`, `${sr} Hz WAV・長度 ${fmtShort(outDuration)}`);
     }
@@ -2956,7 +3300,6 @@
       if (state.exportAbort) return;
       const { outBuffer, keptWithFrames } = buildEditedAudioBuffer(audioCtx, srcBuffer, getNormalizedEdits(srcBuffer.duration));
 
-      // 建立雙緩衝影片元素：播放當前段時同步預載下一段，消除切點等待
       const vidA = createExportVideo(state.mediaUrl);
       const vidB = keptWithFrames.length > 1 ? createExportVideo(state.mediaUrl) : null;
       await waitMetadata(vidA);
@@ -3012,7 +3355,6 @@
           ctx.drawImage(curVid, 0, 0, outW, outH);
         }
 
-        // 在這段播放期間，同步於背景預先 seek 下下段
         if (nextVid && si + 1 < keptWithFrames.length) {
           preseekPromise = waitSeek(nextVid, keptWithFrames[si + 1].origStart);
         }
